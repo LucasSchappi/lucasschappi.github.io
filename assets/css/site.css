@@ -322,8 +322,6 @@ label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
 }
 .featured__tiename { font-weight: 600; }
 .featured__tienote { margin: 18px 0 0; color: var(--text-2); font-size: 14px; }
-.featured__note h2 { margin: 0 0 10px; }
-.featured__note p { margin: 0; color: var(--text-2); max-width: 46ch; }
 
 /* A poster that is a link to the game's own page, rather than a player. */
 a.play-embed__stage { display: block; text-decoration: none; color: inherit; }
@@ -370,6 +368,58 @@ a.play-embed__stage:hover .btn { background: var(--accent-2, #1b4fd8); }
 .chal-week li { display: flex; justify-content: space-between; gap: 16px;
   padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--text-2); }
 .chal-week li.is-today { color: var(--text); font-weight: 600; }
+
+/* Early access, and the code that opens it. Both are quiet on purpose: a
+   visitor without a code is not missing anything they could have bought. */
+.chal-early { margin: 26px 0 0; max-width: 420px; }
+.chal-early h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-3); }
+.chal-early__list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.chal-early__list li { display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--text-2); }
+.chal-early__list span { font-size: 13px; color: var(--text-3); }
+
+.redeem { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 26px 0 0; max-width: 420px; font-size: 14px; }
+.redeem label { color: var(--text-2); }
+.redeem input { flex: 1; min-width: 140px; font: inherit; padding: 7px 10px;
+  border: 1px solid var(--border-2); border-radius: var(--radius);
+  background: var(--bg); color: var(--text); }
+.redeem input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.redeem__status { flex-basis: 100%; margin: 0; min-height: 18px;
+  font-size: 13px; color: var(--text-2); }
+.redeem__status.is-good { color: var(--accent-dark); }
+.redeem.is-done input, .redeem.is-done button { opacity: 0.55; }
+
+/* The unlock page: the box is the point of it, so it is bigger there. */
+.unlock-panel { max-width: 520px; padding: 22px; border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--bg-2); }
+.redeem--big { margin: 0; max-width: none; }
+.redeem--big label { flex-basis: 100%; font-weight: 600; color: var(--text); }
+.redeem--big input { font-size: 16px; padding: 10px 12px; }
+.unlock-note { margin: 14px 0 0; font-size: 13px; color: var(--text-3); max-width: 520px; }
+.unlock-what { margin-top: 40px; }
+.unlock-what li { margin-bottom: 10px; }
+
+/* Says, on every page, that a code is in. Small and calm: it is a nice thing
+   to notice, not a thing to shout about. */
+.premium-badge {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 4px 11px; border-radius: 999px; text-decoration: none;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+  background: var(--accent-bg); color: var(--accent-dark);
+  border: 1px solid rgba(35, 88, 196, 0.22);
+}
+.premium-badge:hover { background: var(--accent); color: #fff;
+  border-color: var(--accent); }
+.premium-badge span:first-child { font-size: 11px; line-height: 1; }
+@media (max-width: 380px) {
+  /* Only on the narrowest phones, where the word would crowd the menu button.
+     At 390 and up it fits, and the word is the part worth seeing. Below that
+     the star alone still reads as "you have the thing". */
+  .premium-badge span:last-child { display: none; }
+}
+
 .btn--disabled { opacity: 0.5; pointer-events: none; }
 .board-name { max-width: 480px; }
 .board-name > label { display: block; font-size: 14px; margin-bottom: 8px; }
@@ -485,20 +535,32 @@ a.play-embed__stage:hover .btn { background: var(--accent-2, #1b4fd8); }
 .hero .studio-eyebrow, .studio-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .13em; color: var(--accent-dark); margin-bottom: 18px; }
 .studio-hero h1 { font-size: clamp(38px, 4.4vw, 62px); line-height: 1.06; letter-spacing: -.055em; margin-bottom: 24px; }
 .studio-hero h1 span { color: var(--accent); }
-.studio-hero__preview { overflow: hidden; border-radius: 18px; background: var(--bg); border: 1px solid var(--border); box-shadow: 0 20px 50px var(--accent-bg); }
-.studio-hero__preview img { width: 100%; height: auto; }
-.studio-hero__caption { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 20px; font-weight: 600; }
-.studio-hero__caption small { display: block; font-weight: 400; color: var(--text-2); margin-top: 4px; }
+/* The favourite-game card, sitting in the hero's right column. Stacked
+   rather than side by side, and framed as a card. */
+.hero .featured--hero .featured__eyebrow { margin-bottom: 12px; font-size: 11px;
+  font-weight: 700; letter-spacing: .13em; color: var(--accent-dark); }
+.featured--hero .featured__body {
+  grid-template-columns: 1fr; gap: 0; overflow: hidden; border-radius: 18px;
+  background: var(--bg); border: 1px solid var(--border);
+  box-shadow: 0 20px 50px var(--accent-bg);
+}
+.featured--hero .featured__art { border: 0; border-radius: 0; }
+.featured--hero .featured__text { padding: 20px 22px 22px; }
+.featured--hero .featured__text h2 { font-size: 22px; letter-spacing: -.02em; }
+.featured--hero .featured__text p { margin-bottom: 18px; font-size: 15px; }
+.featured--hero .featured__body--wide { padding: 22px; }
+/* The hero's own paragraph size would otherwise leak into the tie shape,
+   which builds its own paragraph. */
+.hero .featured--hero .featured__tienote { font-size: 15px; margin-bottom: 0; }
+.featured--hero .featured__tie { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* Holds its place while waiting for the votes, so the hero does not jump. */
+.featured--hero[hidden] { display: block !important; visibility: hidden; }
 .home-page .section-head h2 { font-size: clamp(25px, 3vw, 34px); letter-spacing: -.035em; }
 .home-page .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .home-page .card { border-radius: 14px; }
 .home-page .card__body { padding: 22px; }
 .home-page .card__head { flex-wrap: wrap; }
 .home-page .card:hover, .home-page .card:focus-within { border-color: var(--accent); }
-.project-title-art { display: grid; place-items: center; background: var(--accent-bg); color: var(--accent-dark); }
-.project-title-art > span { font-size: 64px; letter-spacing: -.06em; font-weight: 800; text-align: center; }
-.project-title-art small { display: block; font-size: 10px; letter-spacing: .2em; }
-.project-title-art--world { background: var(--bg-3); color: var(--text-2); }
 .studio-follow { display: flex; justify-content: space-between; align-items: center; gap: 32px; padding: 36px; border-radius: 14px; }
 .studio-follow .studio-eyebrow { color: var(--accent-dark); font-size: 11px; }
 .home-page .footer-brand p { margin-top: 12px; color: var(--text-2); font-size: 14px; }

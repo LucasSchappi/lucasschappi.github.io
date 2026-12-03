@@ -4,22 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schappi Studios</title>
-<meta name="description" content="Schappi Studios makes browser games and web software, including Fire Arcade.">
+<meta name="description" content="Schappi Studios is Lucas Schappi's studio, making browser games and web software, including Fire Arcade.">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Schappi Studios">
 <meta property="og:title" content="Schappi Studios">
 <meta property="og:description" content="Schappi Studios makes browser games and web software, including Fire Arcade.">
 <meta property="og:url" content="https://schappistudios.com/">
-<meta property="og:image" content="https://schappistudios.com/assets/img/og-default.jpg">
+<meta property="og:image" content="https://schappistudios.com/assets/img/og-default.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A light aircraft banking over a coastline in the Schappi Studios flight simulator">
+<meta property="og:image:alt" content="A light aircraft flying over mountains and sea at dusk in the Schappi Studios flight simulator">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 
+<!-- Proves to Google Search Console that this site is ours. Leave it in
+     place: removing it un-verifies the property. -->
+<meta name="google-site-verification" content="h21OKtvDmBfN0XgpI-T8D79u8eOFsllsm7Z5uVhy3tg">
+
+<link rel="canonical" href="https://schappistudios.com/">
+
+<!-- Tells a search engine that the site and the studio are one named thing,
+     and which other pages are also us. Only what is already true and already
+     linked from the footer; nothing invented. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Schappi Studios",
+  "url": "https://schappistudios.com/",
+  "logo": "https://schappistudios.com/assets/img/favicon.svg",
+  "description": "Schappi Studios is Lucas Schappi's studio. It makes browser games, simulations and web software, including Fire Arcade.",
+  "founder": {
+    "@type": "Person",
+    "name": "Lucas Schappi",
+    "url": "https://schappistudios.com/about/"
+  },
+  "sameAs": [
+    "https://schappi-plays.itch.io/",
+    "https://sites.google.com/schappi.com/fire-arcade"
+  ]
+}
+</script>
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/css/site.css?v=7">
+<link rel="stylesheet" href="/assets/css/site.css?v=8">
 </head>
 <body class="home-page">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -31,7 +59,7 @@
     </a>
     <nav class="nav" id="primary-nav" aria-label="Main">
       <a href="/" aria-current="page">Home</a>
-      <a href="/games/">Games</a>
+      <a href="/projects/">Games</a>
       <a href="/about/">About</a>
     </nav>
     <button class="nav-toggle" type="button" aria-expanded="false"
@@ -47,59 +75,57 @@
         <h1>Schappi Studios</h1>
         <p>We make browser games, simulations, and web software.</p>
         <div class="btn-row">
-          <a class="btn" href="/games/">Explore the games <span aria-hidden="true">↗</span></a>
+          <a class="btn" href="/projects/">Explore the games <span aria-hidden="true">↗</span></a>
           <a class="btn btn--ghost" href="/about/">About the studio</a>
         </div>
       </div>
-      <a class="studio-hero__preview" href="/games/flight-sim/" aria-label="Play Schappi’s Flight Simulator">
-        <img src="/assets/img/flight-sim-cover.jpg?v=1" alt="A light aircraft flying over a coastline" width="1600" height="913" fetchpriority="high">
-        <span class="studio-hero__caption"><span>Schappi’s Flight Simulator<small>Play in your browser</small></span><span aria-hidden="true">↗</span></span>
-      </a>
-    </div>
-  </section>
+      <!-- The favourite game: whichever is winning the poll on the games page.
+           Rendered in full so it works with no JavaScript; assets/js/site.js
+           swaps in the poll's leader once it knows one, shows Idiocy when
+           nobody has voted, and falls back to a game of the day chosen by the
+           date if the poll cannot be reached.
 
-  <!-- The game currently winning the poll above. Rendered here in full so it
-       works with no JavaScript; assets/js/site.js swaps in the poll's leader
-       once it knows one. Until a clear leader exists it stays a game of the
-       day, chosen by the date. -->
-  <section class="section featured" data-game-of-the-day>
-    <div class="wrap">
-      <p class="featured__eyebrow" data-gotd-eyebrow>Game of the day</p>
-      <div class="featured__body">
-        <a class="featured__art" href="/games/flight-sim/" data-gotd-link>
-          <img src="/assets/img/flight-sim-cover.jpg?v=1" alt="" width="1600" height="913"
-               decoding="async" data-gotd-img>
-        </a>
-        <div class="featured__text">
-          <h2 data-gotd-title>Schappi&rsquo;s Flight Simulator</h2>
-          <p data-gotd-desc>Fly a light aircraft over terrain that is generated as you go.
-            Dawn, dusk or night, and a different world every time.</p>
-          <div class="btn-row">
-            <a class="btn" href="/games/flight-sim/" data-gotd-cta>Play in your browser</a>
-            <a class="btn btn--ghost" href="/games/">See everything</a>
+           data-nosnippet: this card changes, so any sentence Google quotes
+           from it is out of date most days. It sits on the body element rather
+           than inside it because site.js rewrites the innerHTML for the tie
+           shape. -->
+      <div class="featured featured--hero" data-game-of-the-day>
+        <p class="featured__eyebrow" data-gotd-eyebrow>Game of the day</p>
+        <div class="featured__body" data-nosnippet>
+          <a class="featured__art" href="/projects/flight-sim/" data-gotd-link>
+            <img src="/assets/img/flight-sim-cover.jpg?v=1" alt="A light aircraft flying over a coastline"
+                 width="1600" height="913" fetchpriority="high" data-gotd-img>
+          </a>
+          <div class="featured__text">
+            <h2 data-gotd-title>Schappi&rsquo;s Flight Simulator</h2>
+            <p data-gotd-desc>Fly a light aircraft over terrain that is generated as you go.
+              Dawn, dusk or night, and a different world every time.</p>
+            <div class="btn-row">
+              <a class="btn" href="/projects/flight-sim/" data-gotd-cta>Play in your browser</a>
+              <a class="btn btn--ghost" href="/projects/">See everything</a>
+            </div>
           </div>
         </div>
       </div>
+      <script>
+        // Hidden the instant this is parsed, before the page is painted, so the
+        // card cannot appear as a game of the day and then change its mind to
+        // the favourite once the votes land. site.js reveals it as soon as there
+        // is an answer either way. While hidden it still holds its space (see
+        // .featured--hero[hidden] in site.css), so the hero does not jump.
+        //
+        // Inline rather than a hidden attribute in the markup, so that a visitor
+        // with no JavaScript still sees a game. The timer is the same idea for
+        // anyone whose script never loads at all.
+        (function () {
+          var card = document.currentScript.previousElementSibling;
+          if (!card) return;
+          card.hidden = true;
+          setTimeout(function () { card.hidden = false; }, 4000);
+        })();
+      </script>
     </div>
   </section>
-
-  <script>
-    // Hidden the instant this is parsed, before the page is painted, so the
-    // card cannot appear as a game of the day and then change its mind to the
-    // favourite once the votes land. assets/js/site.js reveals it as soon as
-    // there is an answer either way.
-    //
-    // Inline rather than a hidden attribute in the markup, so that a visitor
-    // with no JavaScript - who will never get an answer - still sees a game
-    // rather than a hole in the page. The timer is the same idea for anyone
-    // whose script never loads at all.
-    (function () {
-      var card = document.currentScript.previousElementSibling;
-      if (!card) return;
-      card.hidden = true;
-      setTimeout(function () { card.hidden = false; }, 4000);
-    })();
-  </script>
 
   <section class="section section--alt">
     <div class="wrap">
@@ -111,7 +137,37 @@
       <div class="card-grid">
 
         <article class="card">
-          <div class="card__art"><img src="/assets/img/fire-arcade-card.jpg" alt="The Fire Arcade home page: a flame banner reading Fire Arcade Unblocked Games, above a grid of game buttons" width="1280" height="800" loading="lazy" decoding="async"></div>
+          <div class="card__art"><img src="/assets/img/idiocy-card.jpg" alt="The Idiocy logo: a cartoon brain with a red no-entry line through it" width="1600" height="1000" loading="lazy" decoding="async"></div>
+          <div class="card__body">
+            <div class="card__head">
+              <h3>Idiocy</h3>
+              <span class="tag tag--accent">New</span>
+            </div>
+            <p class="card__desc">A social media website by Schappi Studios. Sign up and try it out.</p>
+            <div class="card__foot">
+              <span class="tag">Website</span>
+              <a class="tlink stretch-link" href="https://idiocy.schappistudios.com/">Open</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card__art"><img src="/assets/img/3-player-chess.jpg" alt="A hexagonal three-player chess board, with white, black and red armies set up on three sides" width="1600" height="1000" loading="lazy" decoding="async"></div>
+          <div class="card__body">
+            <div class="card__head">
+              <h3>Overly Complicated Chess</h3>
+              <span class="tag tag--accent">New</span>
+            </div>
+            <p class="card__desc">Chess for 2 to 25 players on one board, with real-time and ice modes. Make a room and the board grows as friends join.</p>
+            <div class="card__foot">
+              <span class="tag">Browser</span>
+              <a class="tlink stretch-link" href="/projects/3-player-chess/">Play</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card__art"><img src="/assets/img/fire-arcade-card.jpg?v=2" alt="The Fire Arcade home page: a flame banner reading Fire Arcade Unblocked Games, above a grid of game buttons" width="1280" height="800" loading="lazy" decoding="async"></div>
           <div class="card__body">
             <div class="card__head">
               <h3>Fire Arcade</h3>
@@ -126,37 +182,7 @@
         </article>
 
         <article class="card">
-          <div class="card__art project-title-art" aria-hidden="true"><span>TS<small>TURRET SHOWDOWN</small></span></div>
-          <div class="card__body">
-            <div class="card__head">
-              <h3>Turret Showdown</h3>
-              <span class="tag">4 versions</span>
-            </div>
-            <p class="card__desc">Explore the Turret Showdown series across four versions.</p>
-            <div class="card__foot">
-              <span class="tag">Game</span>
-              <a class="tlink stretch-link" href="/games/">Details</a>
-            </div>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="card__art project-title-art project-title-art--world" aria-hidden="true"><span>STW<small>SHEEP AND TREE WORLD</small></span></div>
-          <div class="card__body">
-            <div class="card__head">
-              <h3>Sheep and Tree World</h3>
-              <span class="tag">2 versions</span>
-            </div>
-            <p class="card__desc">Find Sheep and Tree World and its two versions on itch.io.</p>
-            <div class="card__foot">
-              <span class="tag">itch.io</span>
-              <a class="tlink stretch-link" href="https://schappi-plays.itch.io/sheep-and-tree-world">Play</a>
-            </div>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="card__art"><img src="/assets/img/god-sim.jpg" alt="The God Sim world-creation screen: star type, orbit and world size laid out as options" width="1000" height="625" loading="lazy" decoding="async"></div>
+          <div class="card__art"><img src="/assets/img/god-sim.jpg?v=2" alt="A God Sim world seen from space: continents, ice caps and drifting cloud" width="1600" height="1000" loading="lazy" decoding="async"></div>
           <div class="card__body">
             <div class="card__head">
               <h3>God Sim</h3>
@@ -165,13 +191,13 @@
             <p class="card__desc">A few thousand simulated people on a planet. Nothing about it is scripted.</p>
             <div class="card__foot">
               <span class="tag">Browser</span>
-              <a class="tlink stretch-link" href="/games/god-sim/">Play</a>
+              <a class="tlink stretch-link" href="/projects/god-sim/">Play</a>
             </div>
           </div>
         </article>
 
         <article class="card">
-          <div class="card__art"><img src="/assets/img/flight-sim.jpg" alt="A light aircraft banking over a green coastline" width="1600" height="1000" loading="lazy" decoding="async"></div>
+          <div class="card__art"><img src="/assets/img/flight-sim.jpg?v=2" alt="A light aircraft flying over snowy mountains and a dark sea at dusk" width="1600" height="1000" loading="lazy" decoding="async"></div>
           <div class="card__body">
             <div class="card__head">
               <h3>3D Flight Sim</h3>
@@ -180,7 +206,7 @@
             <p class="card__desc">Fly a light aircraft over procedurally generated terrain. Runs in the browser.</p>
             <div class="card__foot">
               <span class="tag">WebGL</span>
-              <a class="tlink stretch-link" href="/games/flight-sim/">Play</a>
+              <a class="tlink stretch-link" href="/projects/flight-sim/">Play</a>
             </div>
           </div>
         </article>
@@ -209,15 +235,16 @@
           <img class="brand__mark" src="/assets/img/favicon.svg" alt="" width="22" height="22">
           Schappi Studios
         </a>
-        <p>Games, simulations, and web software.</p>
+        <p>Games, simulations, and web software by Lucas Schappi.</p>
       </div>
 
       <div class="footer-col">
         <h4>Site</h4>
         <ul>
           <li><a href="/">Home</a></li>
-          <li><a href="/games/">Games</a></li>
+          <li><a href="/projects/">Games</a></li>
           <li><a href="/about/">About</a></li>
+          <li><a href="/unlock/">Unlock</a></li>
         </ul>
       </div>
 
@@ -238,6 +265,6 @@
   </div>
 </footer>
 
-<script src="/assets/js/site.js?v=6" defer></script>
+<script src="/assets/js/site.js?v=8" defer></script>
 </body>
 </html>

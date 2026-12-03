@@ -17,13 +17,18 @@ files — relative paths and the flight-sim iframe behave differently over
     games/index.html             /games
     about/index.html             /about
     privacy/index.html           /privacy
+    unlock/index.html            /unlock - redeem a code
+    idiocy/index.html            /idiocy - redirect to idiocy.schappistudios.com
+    annoyance/                   /annoyance - hidden, reached with a code
     home/index.html              /home - a redirect to /, nothing else
 
-    games/flight-sim/index.html   /games/flight-sim. Standalone, self-contained.
+    games/flight-sim/index.html   /games/flight-sim, the page about it
+    games/flight-sim/play/        the flight sim itself. One file, no build step.
     games/god-sim/                /games/god-sim, built from ../god-sim (below).
 
     assets/css/site.css           Every visual decision on the site
     assets/js/site.js             Nav, playable embeds, video, lightbox, forms
+    assets/js/admin.js            Admin mode, loaded only when it is asked for
     assets/img/                   favicon.svg, screenshots
 
 Every page except the home page lives in a directory of its own and is called
@@ -70,14 +75,54 @@ as a yellow highlight so you can spot it on the page. Delete the wrapping
 
 Still outstanding:
 
-    about/       [one line summary]
-    games/       [one line introducing the work]
-                  [what Fire Arcade is and who it's for]
-                  [what the player does]  ×2 (Turret Showdown, Sheep and Tree World)
-                  [browser name], [what it does and why you built it], [download]
-    index.html   [one line: what Fire Arcade is]
-                  [one line: what the player does]  ×2
+    games/       [what the player does]  ×2 (Turret Showdown, Sheep and Tree World)
     privacy/     [last updated date]
+
+## Admin mode
+
+An authoring overlay, for you rather than for visitors. Add `?admin` to any
+URL to switch it on; it stays on from then on, across pages, until `?admin=off`
+or the **Turn off** button in the panel. A small panel appears bottom right.
+
+    http://localhost:8000/games/?admin
+
+It shows, for the page you are looking at:
+
+- **What is unfinished** — every `[...]` todo and every `SLOT:` comment on the
+  page, counted and listed. Click one to scroll to it and outline it. SLOTs are
+  comments and so cannot be pointed at, so admin mode draws a blue chip beside
+  each one; that chip exists only while admin mode is on. When both counts read
+  zero, the page is done.
+- **Game of the day** — which game the date landed on, with arrows to step a
+  day forward or back and see what tomorrow shows. It sets an offset that
+  `site.js` reads and reloads, so the preview runs through the real selection
+  code rather than a second copy of it that could drift.
+- **Poll backend** — whether the endpoint is answering, which week and round it
+  thinks it is, and the current tally. Read-only.
+- **Page check** — images with no `alt`, images that did not load, and internal
+  links that are not root-relative. That last one is the mistake this site's
+  directory layout invites, and it does not always show up on the page you are
+  editing.
+
+### It is not a login
+
+It cannot be one. The site is static files on a CDN with no server behind it,
+so any check written in the browser is a check a browser can be told to skip.
+Rather than pretend otherwise, admin mode is built so that it has nothing worth
+protecting: it only reads the page already on your screen and the poll API,
+which answers anybody who asks, and **it writes to nothing**. A stranger who
+finds `?admin` sees their own copy of a page they were already looking at.
+
+So do not add anything to it that a visitor should not do. Clearing the votes
+or resetting a board is a function you run in the Apps Script editor, signed in
+as yourself — that is a real permission, and it stays there. See
+`docs/poll-setup.md`.
+
+`assets/js/admin.js` holds all of it and is fetched only when admin mode is on,
+so an ordinary visitor downloads none of it. Its styles live in that file
+rather than in `site.css` — the one deliberate exception to "all theming lives
+in site.css", so the stylesheet every visitor loads carries no weight for a
+tool only you open.
 
 ### Writing a game one-liner
 
@@ -111,6 +156,133 @@ nothing rather than an empty poll.
 
 Turning it on is one line, once an endpoint exists. `docs/poll-api.md` has the
 contract it expects and a Lambda that satisfies it.
+
+## Unlock codes
+
+Codes are free and belong to the whole site, not to one page. Redeem one at
+**`/unlock/`** — linked from the footer of every page — or in the small box on
+the flight sim page, which is the same form. There is nothing to buy, and no
+account.
+
+Once a code is in, a **Premium** badge sits in the header on every page. It is
+built by `site.js` rather than written into the markup, because it depends on
+what is in that browser: a badge in the HTML would flash up for people who have
+no code, before script could take it away again. Below 380px the word gives way
+to just the star, so it never crowds the menu button.
+
+The unlock is stored per browser, so it travels with neither the account (there
+isn't one) nor the device. Redeeming again elsewhere is the way to have it
+elsewhere.
+
+What a code currently opens is all in the flight sim — every challenge on any
+day, plus early access. Anything else can hook into it by calling `unlocked()`,
+which is available everywhere `site.js` runs.
+
+The codes that work now:
+
+    744462      unlocks Premium
+    519496      unlocks Premium
+    803320      unlocks Premium
+    ANNOYANCE   unlocks nothing; opens /annoyance/
+
+Spacing and case do not matter — `744 462` and `annoyance` both work. To add
+one, put the SHA-256 of its uppercased letters and digits in `CODES` at the
+top of `site.js`:
+
+    printf %s 744462 | shasum -a 256
+
+A value that is a name (`"Premium"`) unlocks. A value like
+`{ go: "/annoyance/" }` sends whoever typed it to that page instead.
+
+### /annoyance/
+
+A straight copy of `lucasschappi.github.io/lego-presence` (source:
+`~/code/presence`), web files only. It is not linked from anywhere and is
+marked `noindex`, so the code is the only way in. If lego-presence changes,
+copy its `*.html`, `style.css`, `common.js` and `config.js` over again and
+re-add the `noindex` line to each page.
+
+They are hashed so that reading the source does not hand over the list. That is
+the only thing the hashing does. Someone who wants in without a code can set
+the flag in devtools, and there is no way to stop them on a static site — the
+same limit [admin mode](#it-is-not-a-login) has. It costs nothing, because the
+one thing worth protecting is protected somewhere else. See below.
+
+### Picking what to fly
+
+The flight sim opens on a menu: **free flight**, or **challenges**. The
+challenge screen lists all six, with today's marked as the one that counts.
+
+Choosing does not reload the page. The landscape is one endless field of
+noise and the seed only decides whereabouts in it you are standing, so a
+different challenge means new coordinates and the same terrain tiles filled
+in again -- plus its own furniture (the bullseye, the gates) and its own
+leaderboard. `changeTo()` in the play page does all of it, and puts the
+choice in the address with `replaceState` so a reload or a shared link still
+lands on the right thing.
+
+Arriving with `?challenge=` already says what is being flown, so the menu is
+skipped.
+
+### A challenge only counts on its own day
+
+The rule, in the game itself: **a score is only posted for the challenge whose
+day it is.** Anything else is a practice run. It plays identically, the banner
+turns amber and says PRACTICE, and nothing reaches the board.
+
+This is not about codes. The game decides it from the date, so an unlocked
+pilot and someone who simply typed `?challenge=glide` into the address bar are
+treated the same. `?try` mode is the same. Every route to the board goes
+through `submitCrash`, which is where the test lives.
+
+The reason is the map. A challenge map comes from `dayHash(chalId + ':' +
+CHAL_DAY)`, so flying Dead Stick on a Thursday is flying a map nobody else will
+ever see, and the time it earned would land in the same table as times set on
+the Tuesday everyone shared. It would also give anyone who can reach every
+challenge seven attempts a week at each board while everyone else gets one.
+That is the same argument the code already makes against `?seed=`: pick your
+own terrain and the table becomes a fiction.
+
+So the unlock opens the door and changes nothing about the scoring. That is
+deliberate — it is what keeps a free code from being worth cheating for.
+
+### Early access
+
+A challenge marked `early: true` in `CHALLENGES` is finished and playable, but
+is not in the rota yet, so only a code finds it. It shows in an Early access
+block on the flight sim page; without a code that block just says how many are
+waiting. It cannot score either, for the reason above — it is not any day's
+challenge, which is the right answer for something still being judged.
+
+To put one out:
+
+1. Build it in `games/flight-sim/play/index.html` under a new id.
+2. Add it to `CHALLENGES` in `site.js` with `early: true`.
+
+To release it, drop the flag and add the id to `CHAL_ORDER`.
+
+Nothing is flagged early right now — the mechanism is there, waiting for the
+next challenge.
+
+### Scenery
+
+Everything on the land comes from the seed, in `games/flight-sim/play/index.html`:
+
+- **The land.** `rawHeight` is the old mountain noise plus two slow swells: one
+  squashes some regions into plains, the other sinks some into open sea.
+  `heightAt` is that, flattened under towns, cities and the airfield (`FLATS`).
+- **What covers it.** `wetness` picks forest, farmland or grassland. The
+  terrain shader draws the fields, hedges and furrows per pixel.
+- **What stands on it.** `planWorld` chooses the sites; `buildScenery` builds
+  them. Each thing is catalogued once, at its spot in the repeating tile, and
+  `updateScenery` shows the copies near the aeroplane.
+- **What you can hit.** Buildings and ships are in `obstacles`.
+  `obstacleTopAt` counts a roof as ground, and a wall is always a crash.
+
+Changing any of this changes every challenge map, so it is best done just
+after midnight UTC, before anyone has set the day's scores. On the Checkpoint
+Run no city is built within 2.3 km of the start, because the gates circle it
+at about 1.2 km.
 
 ## The playable embed
 
@@ -156,6 +328,26 @@ break in a subdirectory, so build with a relative base:
 
 Never edit anything under `games/god-sim/` by hand — the next build overwrites
 it.
+
+## The God Sim beta
+
+`games/god-sim-beta/` is the same thing built from newer source, put somewhere
+it can be tried before it replaces the real one. Nothing links to it and it
+carries `noindex`, so the address is the only way in:
+
+    https://schappistudios.com/games/god-sim-beta/
+
+Build it the same way, with the other destination:
+
+    cd ../god-sim
+    ./node_modules/.bin/vite build --base=./ --outDir=/tmp/godsim --emptyOutDir
+    rm -rf ../SchappiStudios/games/god-sim-beta
+    cp -R /tmp/godsim ../SchappiStudios/games/god-sim-beta
+
+Then put the `noindex` line back in its `<head>` — a build overwrites it.
+
+When it is good enough, it becomes the real one: copy `god-sim-beta` over
+`god-sim`, drop the `noindex`, and delete the beta so there is only one.
 
 The sim needs keyboard focus, which an iframe only gets after a click. It
 starts on click as well as on Space, so one click both focuses and launches it.

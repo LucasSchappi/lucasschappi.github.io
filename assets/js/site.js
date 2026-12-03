@@ -2,6 +2,37 @@
 (function () {
   "use strict";
 
+  /* -- Admin mode --------------------------------------------------------
+     An authoring overlay for whoever is building the site: what is still
+     unfinished on the page in front of you, which game the date picked,
+     whether the poll backend is answering. Off for everybody until it is
+     asked for with ?admin in the URL, and ?admin=off puts it away again.
+
+     It is not a login and cannot be one. These are static files with no
+     server behind them, so a check written here is a check a browser can be
+     told to skip. Admin mode is therefore built so that it needs no
+     protecting: it reads the page already on the screen and the poll API,
+     which answers anybody, and it writes nothing anywhere. The things that
+     do have to be restricted -- clearing the votes, changing the site --
+     stay behind a real login somewhere else: the Apps Script editor, and
+     the repo. */
+  var ADMIN_KEY = "schappi-admin";
+  var admin = false;
+  try {
+    if (/[?&]admin=off\b/.test(location.search)) localStorage.removeItem(ADMIN_KEY);
+    else if (/[?&]admin\b/.test(location.search)) localStorage.setItem(ADMIN_KEY, "1");
+    admin = localStorage.getItem(ADMIN_KEY) === "1";
+  } catch (e) {}
+
+  if (admin) {
+    // Fetched only when it is wanted, so an ordinary visitor downloads none
+    // of it. It waits for the document itself, so the load order is its own
+    // problem rather than this file's.
+    var adminScript = document.createElement("script");
+    adminScript.src = "/assets/js/admin.js?v=1";
+    document.head.appendChild(adminScript);
+  }
+
   /* -- Mobile navigation --------------------------------------------- */
   var toggle = document.querySelector(".nav-toggle");
   var nav = document.getElementById("primary-nav");
@@ -239,7 +270,7 @@
   var featured = document.querySelector("[data-game-of-the-day]");
   var showFeatured = null;      // one game, the full card
   var showFeaturedTie = null;   // several level at the top, side by side
-  var showFeaturedNone = null;  // nobody has voted yet
+  var showFeaturedNone = null;  // nobody has voted yet: show Idiocy instead
   var featuredById = {};
   if (featured) {
     var GAMES = [
@@ -247,7 +278,7 @@
         id: "flight-sim",
         title: "Schappi\u2019s Flight Simulator",
         desc: "Fly a light aircraft over terrain that is generated as you go. Dawn, dusk or night, and a different world every time.",
-        href: "/games/flight-sim/",
+        href: "/projects/flight-sim/",
         img: "/assets/img/flight-sim-cover.jpg?v=1",
         alt: "A light aircraft banking over a lake at dusk",
         cta: "Play in your browser"
@@ -256,7 +287,7 @@
         id: "god-sim",
         title: "God Sim",
         desc: "A few thousand simulated people on a planet. Villages, faiths and wars come out of the rules rather than a script.",
-        href: "/games/god-sim/",
+        href: "/projects/god-sim/",
         img: "/assets/img/god-sim.jpg",
         alt: "The God Sim world-creation screen",
         cta: "Play in your browser"
@@ -272,9 +303,30 @@
       }
     ];
 
+    /* Shown when nobody has voted this week. An empty poll is not worth a
+       card, so the space goes to a look at Idiocy and says nothing about
+       votes at all. Not in GAMES, so it is never the game of the day. */
+    var IDIOCY = {
+      title: "Idiocy",
+      desc: "A social media website by Schappi Studios. Sign up and try it out.",
+      href: "https://idiocy.schappistudios.com/",
+      img: "/assets/img/idiocy-card.jpg",
+      alt: "The Idiocy logo: a cartoon brain with a red no-entry line through it",
+      cta: "Open Idiocy"
+    };
+
     // Whole days since the epoch, in local time, so it turns over at midnight
     // rather than at some hour that depends on where you are.
     var now = new Date();
+    /* Admin mode can step this a day at a time to see which game another
+       date lands on. Today for everybody else, always. */
+    if (admin) {
+      var dayShift = 0;
+      try {
+        dayShift = parseInt(localStorage.getItem("schappi-admin-dayshift"), 10) || 0;
+      } catch (e) {}
+      if (dayShift) now.setDate(now.getDate() + dayShift);
+    }
     var days = Math.floor(
       Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000
     );
@@ -286,8 +338,8 @@
     };
 
     /* The single-game card is already in the HTML, so it is kept as written
-       and its text swapped. The tie and no-votes shapes do not exist in the
-       markup, so they replace the body; this remembers the original in order
+       and its text swapped. The tie shape does not exist in the markup, so
+       it replaces the body; this remembers the original in order
        to put it back. */
     var body = featured.querySelector(".featured__body");
     var bodyHTML = body ? body.innerHTML : "";
@@ -309,28 +361,7 @@
     }
 
     showFeaturedNone = function () {
-      if (!body) return;
-      eyebrow("Favourite game");
-      body.innerHTML = "";
-      body.classList.add("featured__body--wide");
-      replaced = true;
-      var wrap = mk("div", "featured__note");
-      wrap.appendChild(mk("h2", null, "No votes yet this week"));
-      var line = mk("p", null,
-        "Nobody has voted since the poll reset on Monday. ");
-      if (document.querySelector("[data-poll]")) {
-        line.appendChild(document.createTextNode(
-          "Pick one above and it will show up here."));
-      } else {
-        // The poll lives on the games page, so point at it rather than
-        // telling someone to look "above" at something that is not there.
-        var a = mk("a", null, "Vote on the games page");
-        a.href = "/games/#poll";
-        line.appendChild(a);
-        line.appendChild(document.createTextNode(" and it will show up here."));
-      }
-      wrap.appendChild(line);
-      body.appendChild(wrap);
+      showFeatured(IDIOCY, "New from Schappi Studios");
     };
 
     showFeaturedTie = function (games) {
@@ -383,6 +414,73 @@
      The day is taken in UTC, the same way the game and the server take it, so
      everyone is on the same challenge and the same map wherever they are. */
   var BOARD_ENDPOINT = "https://script.google.com/macros/s/AKfycbyZ1VfCY22zZeka-TrLYE-5XkXlcH-v0-gjimJubDf-OC7ubkb3NOac-bPl4EgTKPgbSw/exec";
+
+  /* -- Unlock codes -------------------------------------------------------
+     A code typed on the flight sim page unlocks two things: every challenge,
+     any day of the week, and whatever is in early access.
+
+     The codes are free. That is the whole security model, and it is enough of
+     one. These are static files, so a check written here is a check a browser
+     can be told to skip -- the same limit admin mode has. Nothing is sold, so
+     a shared code costs nothing but the surprise, and the one thing worth
+     protecting is protected somewhere it cannot be argued with: an off-day run
+     is unscored in the game itself, by the date, for everybody. Somebody who
+     picks the lock gets in to exactly what the lock was holding: the fun.
+
+     Stored as SHA-256 so that reading the source does not hand over the list.
+     A determined reader still wins -- they can set the flag by hand and skip
+     the code entirely -- but it keeps the puzzle intact for everyone who came
+     to solve it rather than to defeat it.
+
+     Codes are mostly numbers. A value that is a name unlocks, and the name
+     is what the page calls it; a value with `go` is not an unlock at all, it
+     just sends whoever typed it somewhere.
+
+     To add a code: sha256 of the uppercased letters and digits, nothing else.
+         printf %s 744462 | shasum -a 256                                    */
+  var PREMIUM_KEY = "schappi-premium";
+  var CODES = {
+    "511c04bffa2b045e19596ec5dea5596c3642f018500b5148f98d4dd957cf9438": "Premium",
+    "0230cf52ef753e978391ed2bbb90c0026a3785f77bd4542962018b8f7bb31f4f": "Premium",
+    "7c4d9593e030c6c1d1b569ee587103097fbdd2d23ea61d94afe32a50b075077c": "Premium",
+    "ddaf7fdff2b90315fd0b178f1df220a87ee152b9aae541c2519e9b25fcc74db8": { go: "/annoyance/" }
+  };
+
+  function unlocked() {
+    try { return !!localStorage.getItem(PREMIUM_KEY); } catch (e) { return false; }
+  }
+  function unlockName() {
+    try { return localStorage.getItem(PREMIUM_KEY) || ""; } catch (e) { return ""; }
+  }
+
+  // Letters and digits only, so that "dead-stick", "DEAD STICK" and
+  // "deadstick" are all the same code. Nobody copies a code out perfectly.
+  function tidyCode(raw) {
+    return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
+
+  /* Resolves to the code's entry -- a name, or { go } -- or "" if it is not
+     one. Needs crypto.subtle,
+     which wants https or localhost; on a page without it every code is simply
+     wrong, which is the safe way for it to fail. */
+  function checkCode(raw) {
+    var tidy = tidyCode(raw);
+    if (!tidy) return Promise.resolve("");
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) {
+      return Promise.resolve("");
+    }
+    return crypto.subtle
+      .digest("SHA-256", new TextEncoder().encode(tidy))
+      .then(function (buf) {
+        var hex = Array.prototype.map
+          .call(new Uint8Array(buf), function (b) {
+            return b.toString(16).padStart(2, "0");
+          })
+          .join("");
+        return CODES[hex] || "";
+      })
+      .catch(function () { return ""; });
+  }
 
   var CHALLENGES = {
     glide:  { name: "Dead stick", board: "chal-glide", unit: "s", built: true,
@@ -513,6 +611,68 @@
     }
   }
 
+  /* -- The badge ---------------------------------------------------------
+     A code belongs to the whole site, not to the page it was typed on, so the
+     header says so everywhere. Built here rather than written into the markup
+     of every page: it depends on what is in this browser, and a badge sitting
+     in the HTML would flash up for people who have no code before script
+     could take it away again. */
+  function showBadge() {
+    var wrap = document.querySelector(".site-header .wrap");
+    if (!wrap || !unlocked() || wrap.querySelector(".premium-badge")) return;
+    var badge = document.createElement("a");
+    badge.className = "premium-badge";
+    badge.href = "/unlock/";
+    badge.title = "Unlocked with " + unlockName();
+    var star = document.createElement("span");
+    star.setAttribute("aria-hidden", "true");
+    star.textContent = "\u2605";
+    var word = document.createElement("span");
+    word.textContent = "Premium";
+    badge.appendChild(star);
+    badge.appendChild(word);
+    // Before the menu button, so it reads brand, nav, badge, menu -- and stays
+    // visible on a phone, where the nav itself folds away.
+    var toggle = wrap.querySelector(".nav-toggle");
+    if (toggle) wrap.insertBefore(badge, toggle);
+    else wrap.appendChild(badge);
+  }
+  showBadge();
+
+  /* The code box. Deliberately quiet: somebody without a code should not feel
+     they are missing a paid thing, because there is not one. Independent of
+     the leaderboard: redeeming has nothing to do with whether scores work.
+     Any page may carry one, and /unlock/ is the one built around it. */
+  document.querySelectorAll("[data-redeem]").forEach(function (redeem) {
+    var input = redeem.querySelector("input");
+    var out = redeem.querySelector("[data-redeem-status]");
+
+    var say = function (msg, good) {
+      out.textContent = msg;
+      out.className = "redeem__status" + (good ? " is-good" : "");
+    };
+
+    if (unlocked()) {
+      say(unlockName() + " unlocked. Everything a code opens is open.", true);
+      redeem.classList.add("is-done");
+      if (input) input.placeholder = "Already redeemed";
+    }
+
+    redeem.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var typed = input.value;
+      if (!tidyCode(typed)) { say("Type a code first."); return; }
+      say("Checking\u2026");
+      checkCode(typed).then(function (name) {
+        if (!name) { say("That code is not one of ours."); return; }
+        if (name.go) { say("Opening\u2026", true); location.href = name.go; return; }
+        try { localStorage.setItem(PREMIUM_KEY, name); } catch (e2) {}
+        say(name + " unlocked. Reloading\u2026", true);
+        setTimeout(function () { location.reload(); }, 700);
+      });
+    });
+  });
+
   var chalSection = document.querySelector("[data-challenge]");
   if (chalSection && BOARD_ENDPOINT) {
     var day = utcDay();
@@ -525,7 +685,7 @@
     var play = chalSection.querySelector("[data-chal-play]");
     var note = chalSection.querySelector("[data-chal-note]");
     if (c.built) {
-      play.href = "/games/flight-sim/play/?challenge=" + id;
+      play.href = "/projects/flight-sim/play/?challenge=" + id;
       note.textContent = "Everyone flies the same map today, so the times are"
         + " comparable. It changes at midnight UTC.";
     } else {
@@ -554,19 +714,64 @@
       }
     }
 
-    // ?try on the address makes every challenge a link, for checking one
-    // without waiting for its day to come round.
-    if (weekEl && /[?&]try\b/.test(location.search)) {
+    /* Every day in the list becomes a link, rather than only today's. Two
+       ways in: ?try on the address, which is the switch this was built with,
+       and an unlock code, which is the same thing with a nicer door on it.
+
+       None of those runs can score. The game decides that for itself, from
+       the date, so this is only the way in and not a permission. */
+    var openWeek = /[?&]try\b/.test(location.search) || unlocked();
+    if (weekEl && openWeek) {
       Array.prototype.forEach.call(weekEl.children, function (li, i) {
         var d2 = new Date(new Date(day + "T00:00:00Z").getTime() + i * 86400000);
         var cid2 = challengeOfDay(d2.toISOString().slice(0, 10));
         if (!CHALLENGES[cid2].built) return;
+        if (i === 0) return;              // today is already the button above
         var a = document.createElement("a");
-        a.href = "/games/flight-sim/play/?challenge=" + cid2;
+        a.href = "/projects/flight-sim/play/?challenge=" + cid2;
         a.textContent = li.lastChild.textContent;
         li.replaceChild(a, li.lastChild);
       });
-      note.textContent += " You are in try mode: every day below is a link.";
+      note.textContent += unlocked()
+        ? " Your code opens every day below. Only today's counts on the board;"
+          + " the rest are practice."
+        : " You are in try mode: every day below is a link, and only today's"
+          + " counts on the board.";
+    }
+
+    /* Early access. A challenge marked early is finished and playable, but is
+       not in the rota yet, so only a code finds it. It cannot score either --
+       it is not any day's challenge, so the game treats it as practice, which
+       is the right answer for something still being judged.
+
+       To put one out: add it to CHALLENGES with early: true, and build it in
+       the play page under the same id. To release it, drop the flag and add
+       the id to CHAL_ORDER. */
+    var earlyIds = Object.keys(CHALLENGES).filter(function (k) {
+      return CHALLENGES[k].early && CHALLENGES[k].built;
+    });
+    var earlyEl = chalSection.querySelector("[data-chal-early]");
+    if (earlyEl && earlyIds.length) {
+      if (unlocked()) {
+        earlyIds.forEach(function (eid) {
+          var e = CHALLENGES[eid];
+          var li = document.createElement("li");
+          var a = document.createElement("a");
+          a.href = "/projects/flight-sim/play/?challenge=" + eid;
+          a.textContent = e.name;
+          var blurb = document.createElement("span");
+          blurb.textContent = e.blurb;
+          li.appendChild(a); li.appendChild(blurb);
+          earlyEl.appendChild(li);
+        });
+      } else {
+        var li0 = document.createElement("li");
+        li0.textContent = earlyIds.length === 1
+          ? "One challenge is in early access. A code opens it."
+          : earlyIds.length + " challenges are in early access. A code opens them.";
+        earlyEl.appendChild(li0);
+      }
+      earlyEl.parentNode.hidden = false;
     }
 
     var chalBoard = document.querySelector("[data-board-daily]");
@@ -598,6 +803,17 @@
      either of those two things is present. */
   var POLL_ENDPOINT = "https://script.google.com/macros/s/AKfycbyZ1VfCY22zZeka-TrLYE-5XkXlcH-v0-gjimJubDf-OC7ubkb3NOac-bPl4EgTKPgbSw/exec";
 
+
+  /* The only global this site defines, and only when admin mode is on, so
+     that the overlay can say whether the backend is answering without
+     keeping its own copy of the URLs to drift out of date. */
+  if (admin) {
+    window.SchappiSite = {
+      pollEndpoint: POLL_ENDPOINT,
+      boardEndpoint: BOARD_ENDPOINT
+    };
+  }
+
   var poll = document.querySelector("[data-poll]");
   // The card is driven by the poll, so showing it before the votes arrive
   // means showing a game of the day and then swapping it for the favourite a
@@ -611,11 +827,8 @@
   if (POLL_ENDPOINT && (poll || featured)) {
     var POLL_GAMES = [
       { id: "flight-sim", name: "Schappi’s Flight Simulator",
-        href: "/games/flight-sim/" },
-      { id: "god-sim", name: "God Sim", href: "/games/god-sim/" },
-      { id: "turret-showdown", name: "Turret Showdown", href: "/games/" },
-      { id: "sheep-and-tree-world", name: "Sheep and Tree World",
-        href: "https://schappi-plays.itch.io/sheep-and-tree-world" }
+        href: "/projects/flight-sim/" },
+      { id: "god-sim", name: "God Sim", href: "/projects/god-sim/" }
     ];
 
     // Null on a page that shows the result without offering the vote.
@@ -667,7 +880,7 @@
     }
 
     /* Report the poll's result in the card below: the winner, or all of the
-       games level at the top, or a note that nobody has voted. Games without
+       games level at the top, or, when nobody has voted, a look at Idiocy. Games without
        a card of their own still have a name and a link, so they can win. */
     function cardFor(g) {
       var entry = featuredById[g.id];

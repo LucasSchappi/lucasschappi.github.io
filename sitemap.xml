@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-written: there are seven pages, so a generator would be more moving
+     parts than it saves. Add a <url> when you add a page, and update lastmod
+     when you change one meaningfully. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://schappistudios.com/</loc>
+    <lastmod>2026-10-14</lastmod>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://schappistudios.com/projects/</loc>
+    <lastmod>2026-09-14</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://schappistudios.com/projects/flight-sim/</loc>
+    <lastmod>2026-09-14</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://schappistudios.com/projects/god-sim/</loc>
+    <lastmod>2026-09-09</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://schappistudios.com/projects/3-player-chess/</loc>
+    <lastmod>2026-11-25</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://schappistudios.com/about/</loc>
+    <lastmod>2026-10-14</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://schappistudios.com/unlock/</loc>
+    <lastmod>2026-09-14</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://schappistudios.com/privacy/</loc>
+    <lastmod>2026-09-07</lastmod>
+    <priority>0.2</priority>
+  </url>
+</urlset>

@@ -1,0 +1,2036 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overly Complicated Chess</title>
+<meta name="description" content="Chess for 2 to 25 players on one board, peer to peer, in a single HTML file.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,4 90,27 90,73 50,96 10,73 10,27' fill='%23769656'/%3E%3Cpolygon points='50,4 90,27 50,50' fill='%23eeeed2'/%3E%3Cpolygon points='90,73 50,96 50,50' fill='%23eeeed2'/%3E%3Cpolygon points='10,73 10,27 50,50' fill='%23eeeed2'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2efe7;
+  --panel: #fffdf9;
+  --panel-2: #f5f1e8;
+  --text: #22211e;
+  --muted: #716c62;
+  --border: #e2dccf;
+  --accent: #5c8a36;
+  --accent-2: #4c752b;
+  --accent-ink: #ffffff;
+  --danger: #b5402f;
+  --ring: rgba(92, 138, 54, .32);
+  --shadow: 0 1px 2px rgba(40, 35, 20, .05), 0 10px 30px -14px rgba(40, 35, 20, .22);
+  --sq-l: #eeeed2;
+  --sq-d: #769656;
+  --lbl-l: #769656;
+  --lbl-d: #eeeed2;
+  --dot-ring: rgba(0, 0, 0, .55);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #161512;
+    --panel: #211f1b;
+    --panel-2: #2a2823;
+    --text: #ebe7dd;
+    --muted: #a39d90;
+    --border: #36332c;
+    --accent: #86b85a;
+    --accent-2: #9acb6c;
+    --accent-ink: #14200b;
+    --danger: #e3735f;
+    --ring: rgba(134, 184, 90, .32);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 30px -12px rgba(0, 0, 0, .6);
+    --dot-ring: rgba(255, 255, 255, .5);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--text); min-height: 100vh;
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* ---------- chrome ---------- */
+.top { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; max-width: 1440px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: -.01em; background: none; border: 0; padding: 0; cursor: pointer; }
+.brand svg { width: 26px; height: 26px; }
+.link-btn { background: none; border: 0; color: var(--muted); font-weight: 600; cursor: pointer; padding: 6px 10px; border-radius: 8px; }
+.link-btn:hover { color: var(--text); background: var(--panel-2); }
+
+.btn {
+  appearance: none; border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+  font-weight: 650; padding: 9px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.btn:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible, .tool:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+.btn.danger { color: var(--danger); }
+.btn.small { padding: 6px 11px; font-size: 13px; border-radius: 8px; }
+.btn.wide { width: 100%; }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); outline: none; transition: border-color .15s, box-shadow .15s; }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
+.card h2 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
+.card h3 { font-size: 12px; margin: 0; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.sub { color: var(--muted); font-size: 13.5px; margin: 0; }
+.eyebrow { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+
+/* ---------- home ---------- */
+.home { max-width: 1060px; margin: 0 auto; padding: 8px 20px 56px; }
+.hero { display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; padding: 20px 0 36px; }
+.hero h1 { font-size: clamp(34px, 4.8vw, 52px); line-height: 1.02; letter-spacing: -.035em; margin: 0 0 16px; font-weight: 850; }
+.hero h1 span { color: var(--accent); }
+.lede { font-size: 17px; color: var(--muted); max-width: 31em; margin: 0 0 26px; }
+.name-field { display: flex; flex-direction: column; gap: 6px; max-width: 300px; }
+.name-field span { font-size: 13px; font-weight: 650; color: var(--muted); }
+.hero-board svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 22px 28px rgba(40, 55, 20, .22)); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.act { display: flex; flex-direction: column; gap: 12px; }
+.act .sub { flex: 1; }
+.join-row { display: flex; gap: 8px; }
+.join-row .input { text-transform: uppercase; letter-spacing: .14em; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.act.glow { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring), var(--shadow); }
+.opts { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; }
+.opt { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+.opt input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.home-opts { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: 14px; }
+.mode-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.badge.mode { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+.resume { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+.count-select { width: auto; padding: 5px 8px; border-radius: 8px; font-weight: 700; }
+.count-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.count-row + .seats { margin-top: 8px; border-top: 1px solid var(--border); }
+.foot { margin-top: 22px; color: var(--muted); font-size: 13px; text-align: center; }
+
+/* ---------- room ---------- */
+.room { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; max-width: 1440px; margin: 0 auto; padding: 0 20px 20px; align-items: start; }
+.board-col { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.tags { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 5px 0; max-width: 100%; }
+.tags.center { justify-content: center; }
+/* Four or more players: the opponents' tags share one centred row and wrap. */
+.tags.many { justify-content: center; flex-wrap: wrap; }
+.tags.many .tag .nm { max-width: 8em; }
+.tags.crowd .tag { font-size: 12.5px; padding: 3px 9px 3px 5px; gap: 6px; }
+.tags.crowd .dot { width: 12px; height: 12px; }
+.tag .mat { font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+.tag {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 7px; border-radius: 999px; min-width: 0;
+  background: var(--panel); border: 1px solid var(--border); font-weight: 650; font-size: 14px; transition: box-shadow .2s, border-color .2s, opacity .2s;
+}
+.tag .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
+.tag.turn { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+.tag.out { opacity: .45; }
+.tag.out .nm { text-decoration: line-through; }
+.badge { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 999px; }
+.badge.chk { background: var(--danger); color: #fff; }
+.badge.win { background: var(--accent); color: var(--accent-ink); }
+.badge.off { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+.badge.you { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+.dot { width: 15px; height: 15px; border-radius: 50%; background: var(--f); border: 1.5px solid var(--dot-ring); flex: none; }
+
+.board-frame { position: relative; max-width: 100%; }
+.board-scroll { max-width: 100%; overflow: auto; overscroll-behavior: contain; }
+/* Past six players the board is bigger than the screen and scrolls. */
+.board-scroll.big { border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); }
+.board-wrap { position: relative; }
+#board { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; overflow: visible; }
+#board, .hero-board svg { -webkit-tap-highlight-color: transparent; }
+.sq { cursor: pointer; }
+.sq.l { fill: var(--sq-l); }
+.sq.d { fill: var(--sq-d); }
+.ov-last { fill: rgba(255, 221, 40, .42); pointer-events: none; }
+.ov-sel { fill: rgba(255, 221, 40, .66); pointer-events: none; }
+.ov-hover { fill: rgba(255, 255, 255, .32); pointer-events: none; }
+.ov-chk { fill: url(#chkGrad); pointer-events: none; }
+.hint { fill: rgba(22, 32, 12, .27); pointer-events: none; }
+.hint-cap { fill: none; stroke: rgba(22, 32, 12, .30); pointer-events: none; }
+.hint.peek { fill: rgba(45, 95, 205, .40); }
+.hint-cap.peek { stroke: rgba(45, 95, 205, .50); }
+.lbl { font-size: 17px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; font-family: ui-sans-serif, system-ui, sans-serif; }
+.on-l { fill: var(--lbl-l); }
+.on-d { fill: var(--lbl-d); }
+.rim { fill: none; stroke: rgba(0, 0, 0, .28); stroke-width: 3; pointer-events: none; }
+.pc { pointer-events: none; }
+.pc.lift { opacity: .28; }
+.pc.cool { opacity: .42; } /* real time: resting after a move */
+.ghostpc { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .35)); }
+
+/* piece colours (seat 0 white, 1 black, 2 red, 3 blue, 4 orange, 5 purple) */
+.s0 { --f: #fbfbf8; --s: #1d1d1d; --d: #1d1d1d; --m: transparent; }
+.s1 { --f: #2c2c2c; --s: #0a0a0a; --d: #ececec; --m: #ececec; }
+.s2 { --f: #d63e3e; --s: #1d1d1d; --d: #1d1d1d; --m: transparent; }
+.s3 { --f: #3b6fd4; --s: #10182b; --d: #10182b; --m: transparent; }
+.s4 { --f: #f08c24; --s: #1d1d1d; --d: #1d1d1d; --m: transparent; }
+.s5 { --f: #8b52cc; --s: #180c26; --d: #180c26; --m: transparent; }
+
+.promo { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 10, 5, .28); border-radius: 10px; z-index: 5; }
+.promo .box { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 10px; display: flex; gap: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
+.promo button { width: 68px; height: 68px; border-radius: 12px; border: 1px solid var(--border); background: var(--sq-l); cursor: pointer; padding: 4px; }
+.promo button:hover { background: var(--sq-d); }
+.promo svg { width: 100%; height: 100%; display: block; }
+
+.banner {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 20px 24px; text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .38); min-width: 250px; max-width: 90%; animation: pop .25s ease-out;
+}
+.banner .big { font-size: 26px; font-weight: 850; letter-spacing: -.02em; margin: 2px 0 2px; }
+.banner .row { justify-content: center; margin-top: 14px; }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, -46%) scale(.97); } }
+
+.side { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding-top: 5px; }
+@media (min-width: 901px) {
+  .side { position: sticky; top: 8px; max-height: calc(100dvh - 70px); overflow-y: auto; padding: 5px 4px 6px; margin: 0 -4px; }
+}
+.room-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.code { font: 800 26px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
+.room-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.net { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 10px; }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: #9a9a9a; flex: none; }
+.pulse.ok { background: #3fae4a; box-shadow: 0 0 0 3px rgba(63, 174, 74, .22); }
+.pulse.warn { background: #e0a020; animation: blink 1s infinite alternate; }
+@keyframes blink { to { opacity: .35; } }
+.note { font-size: 12.5px; color: var(--muted); background: var(--panel-2); border-radius: 10px; padding: 9px 11px; margin: 12px 0 0; }
+
+.status { font-size: 21px; font-weight: 800; letter-spacing: -.015em; line-height: 1.2; }
+.status.win { color: var(--accent); }
+.status-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.status-sub.chk { color: var(--danger); font-weight: 700; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.tool { border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 4px 11px; font-size: 12.5px; font-weight: 650; color: var(--muted); cursor: pointer; }
+.tool:hover { color: var(--text); }
+.tool.on { background: var(--panel-2); color: var(--text); }
+
+.seats { display: flex; flex-direction: column; }
+.seat { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-top: 1px solid var(--border); }
+.seat:first-child { border-top: 0; }
+.seat-main { flex: 1; min-width: 0; }
+.seat-color { font-size: 12px; color: var(--muted); font-weight: 650; }
+.seat-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muted { color: var(--muted); font-weight: 500; }
+.offline-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+.mat-rows { display: flex; flex-direction: column; }
+.mat-row { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--border); }
+.mat-row:first-child { border-top: 0; padding-top: 0; }
+.mat-row.out { opacity: .45; }
+.mat-name { font-weight: 650; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mat-name .muted { font-size: 13px; }
+.mat-pts { font: 800 16px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.mat-pts small { font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; color: var(--muted); margin-left: 3px; }
+.mat-caps { grid-column: 2 / 4; display: flex; flex-wrap: wrap; min-height: 0; }
+.mat-caps svg { width: 22px; height: 22px; margin-right: -5px; }
+.mat-key { margin-top: 10px; font-size: 12px; }
+.moves { max-height: 230px; overflow: auto; font: 13px/1.75 ui-monospace, SFMono-Regular, Menlo, monospace; display: flex; flex-wrap: wrap; gap: 0 4px; align-content: flex-start; }
+.mvn { color: var(--muted); margin-left: 4px; }
+.mv { display: inline-flex; align-items: center; gap: 5px; padding: 0 5px; border-radius: 5px; }
+.mv .d { width: 8px; height: 8px; border-radius: 50%; background: var(--f); border: 1px solid var(--dot-ring); }
+.mv.cur { background: var(--panel-2); font-weight: 700; }
+.ev { flex-basis: 100%; color: var(--muted); font: italic 13px/1.6 ui-sans-serif, system-ui, sans-serif; padding: 1px 4px; }
+
+.chat-log { height: 150px; overflow: auto; font-size: 14px; display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+.chat-log .sys { color: var(--muted); font-style: italic; font-size: 13px; }
+.chat-log .msg { overflow-wrap: anywhere; }
+.chat-form { display: flex; gap: 8px; }
+.chat-form .input { padding: 7px 10px; font-size: 14px; }
+
+/* ---------- overlays ---------- */
+.modal { position: fixed; inset: 0; background: rgba(10, 10, 5, .45); display: grid; place-items: center; z-index: 40; padding: 16px; }
+.modal .card { width: min(380px, 100%); text-align: center; }
+.spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: spin .8s linear infinite; margin: 6px auto 14px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+dialog { border: 1px solid var(--border); border-radius: 18px; background: var(--panel); color: var(--text); padding: 0; width: min(620px, calc(100% - 32px)); box-shadow: 0 30px 80px rgba(0, 0, 0, .4); }
+dialog::backdrop { background: rgba(10, 10, 5, .45); }
+.dlg { padding: 22px 24px; max-height: 80vh; overflow: auto; }
+.dlg h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.02em; }
+.dlg h4 { margin: 18px 0 4px; font-size: 14px; }
+.dlg ul { margin: 6px 0; padding-left: 20px; }
+.dlg li { margin: 5px 0; }
+.dlg .x { float: right; }
+#toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 60; pointer-events: none; width: max-content; max-width: calc(100% - 32px); }
+.toast { background: #23221e; color: #fff; padding: 10px 15px; border-radius: 11px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); font-size: 14px; font-weight: 550; animation: toastIn .2s ease-out; transition: opacity .3s, transform .3s; }
+.toast.err { background: #8f2d21; }
+.toast.out { opacity: 0; transform: translateY(6px); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(8px); } }
+
+@media (max-width: 900px) {
+  .room { grid-template-columns: 1fr; padding: 0 12px 28px; gap: 12px; }
+  .hero { grid-template-columns: 1fr; gap: 26px; padding-top: 8px; }
+  .hero-board { max-width: 440px; width: 100%; margin: 0 auto; }
+  .cards { grid-template-columns: 1fr; }
+  .top { padding: 0 16px; }
+  .home { padding: 4px 16px 48px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- Pieces: Colin M.L. Burnett's set (GPLv2+/BSD/GFDL), recoloured through CSS variables. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="chkGrad">
+      <stop offset="0" stop-color="#ff2b1c" stop-opacity="1"/>
+      <stop offset=".45" stop-color="#e3241a" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#b81c10" stop-opacity="0"/>
+    </radialGradient>
+    <symbol id="pP" viewBox="0 0 45 45">
+      <path d="M22.5 9C20.29 9 18.5 10.79 18.5 13C18.5 13.89 18.79 14.71 19.28 15.38C17.33 16.5 16 18.59 16 21C16 23.03 16.94 24.84 18.41 26.03C15.41 27.09 11 31.58 11 39.5L34 39.5C34 31.58 29.59 27.09 26.59 26.03C28.06 24.84 29 23.03 29 21C29 18.59 27.67 16.5 25.72 15.38C26.21 14.71 26.5 13.89 26.5 13C26.5 10.79 24.71 9 22.5 9Z" style="fill:var(--f);stroke:var(--s)" stroke-width="1.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="pR" viewBox="0 0 45 45">
+      <g style="fill:var(--f);stroke:var(--s)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 39L36 39L36 36L9 36Z" stroke-linecap="butt"/>
+        <path d="M12 36L12 32L33 32L33 36Z" stroke-linecap="butt"/>
+        <path d="M11 14L11 9L15 9L15 11L20 11L20 9L25 9L25 11L30 11L30 9L34 9L34 14" stroke-linecap="butt"/>
+        <path d="M34 14L31 17L14 17L11 14"/>
+        <path d="M31 17L31 29.5L14 29.5L14 17" stroke-linecap="butt" stroke-linejoin="miter"/>
+        <path d="M31 29.5L32.5 32L12.5 32L14 29.5"/>
+        <path d="M11 14L34 14" fill="none" stroke-linejoin="miter"/>
+      </g>
+      <path d="M12 35.5L33 35.5M13 31.5L32 31.5M14 29.5L31 29.5M14 16.5L31 16.5M11 14L34 14" fill="none" style="stroke:var(--m)" stroke-width="1" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="pN" viewBox="0 0 45 45">
+      <g style="fill:var(--f);stroke:var(--s)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 10C32.5 11 38.5 18 38 39L15 39C15 30 25 32.5 23 18"/>
+        <path d="M24 18C24.38 20.91 18.45 25.37 16 27C13 29 13.18 31.34 11 31C9.958 30.06 12.41 27.96 11 28C10 28 11.19 29.23 10 30C9 30 5.997 31 6 26C6 24 12 14 12 14C12 14 13.89 12.1 14 10.5C13.27 9.506 13.5 8.5 13.5 7.5C14.5 6.5 16.5 10 16.5 10L18.5 10C18.5 10 19.28 8.008 21 7C22 7 22 10 22 10"/>
+      </g>
+      <g style="fill:var(--d);stroke:var(--d)" stroke-width="1.5">
+        <path d="M9.5 25.5A0.5 0.5 0 1 1 8.5 25.5A0.5 0.5 0 1 1 9.5 25.5Z"/>
+        <path d="M15 15.5A0.5 1.5 0 1 1 14 15.5A0.5 1.5 0 1 1 15 15.5Z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)"/>
+      </g>
+      <path d="M24.55 10.4L24.1 11.85L24.6 12C27.75 13 30.25 14.49 32.5 18.75C34.75 23.01 35.75 29.06 35.25 39L35.2 39.5L37.45 39.5L37.5 39C38 28.94 36.62 22.15 34.25 17.66C31.88 13.17 28.46 11.02 25.06 10.5Z" style="fill:var(--m)" stroke="none"/>
+    </symbol>
+    <symbol id="pB" viewBox="0 0 45 45">
+      <g style="fill:var(--f);stroke:var(--s)" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M9 36C12.39 35.03 19.11 36.43 22.5 34C25.89 36.43 32.61 35.03 36 36C36 36 37.65 36.54 39 38C38.32 38.97 37.35 38.99 36 38.5C32.61 37.53 25.89 38.96 22.5 37.5C19.11 38.96 12.39 37.53 9 38.5C7.65 38.99 6.68 38.97 6 38C7.35 36.54 9 36 9 36Z"/>
+        <path d="M15 32C17.5 34.5 27.5 34.5 30 32C30.5 30.5 30 30 30 30C30 27.5 27.5 26 27.5 26C33 24.5 33.5 14.5 22.5 10.5C11.5 14.5 12 24.5 17.5 26C17.5 26 15 27.5 15 30C15 30 14.5 30.5 15 32Z"/>
+        <circle cx="22.5" cy="8" r="2.5"/>
+      </g>
+      <path d="M17.5 26L27.5 26M15 30L30 30M22.5 15.5L22.5 20.5M20 18L25 18" fill="none" style="stroke:var(--d)" stroke-width="1.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="pQ" viewBox="0 0 45 45">
+      <g style="fill:var(--f);stroke:var(--s)" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M9 26C17.5 24.5 30 24.5 36 26L38.5 13.5L31 25L30.7 10.9L25.5 24.5L22.5 10L19.5 24.5L14.3 10.9L14 25L6.5 13.5Z"/>
+        <path d="M9 26C9 28 10.5 28 11.5 30C12.5 31.5 12.5 31 12 33.5C10.5 34.5 11 36 11 36C9.5 37.5 11 38.5 11 38.5C17.5 39.5 27.5 39.5 34 38.5C34 38.5 35.5 37.5 34 36C34 36 34.5 34.5 33 33.5C32.5 31 32.5 31.5 33.5 30C34.5 28 36 28 36 26C27.5 24.5 17.5 24.5 9 26Z"/>
+        <circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/>
+      </g>
+      <path d="M11.5 30C15 29 30 29 33.5 30M12 33.5C18 32.5 27 32.5 33 33.5" fill="none" style="stroke:var(--d)" stroke-width="1.5"/>
+    </symbol>
+    <symbol id="pK" viewBox="0 0 45 45">
+      <g fill="none" style="stroke:var(--s)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22.5 11.63L22.5 6M20 8L25 8" stroke-linejoin="miter"/>
+        <path d="M22.5 25C22.5 25 27 17.5 25.5 14.5C25.5 14.5 24.5 12 22.5 12C20.5 12 19.5 14.5 19.5 14.5C18 17.5 22.5 25 22.5 25" style="fill:var(--f)" stroke-linecap="butt" stroke-linejoin="miter"/>
+        <path d="M12.5 37C18 40.5 27 40.5 32.5 37L32.5 30C32.5 30 41.5 25.5 38.5 19.5C34.5 13 25 16 22.5 23.5L22.5 27L22.5 23.5C20 16 10.5 13 6.5 19.5C3.5 25.5 12.5 30 12.5 30L12.5 37" style="fill:var(--f)"/>
+      </g>
+      <path d="M12.5 30C18 27 27 27 32.5 30M12.5 33.5C18 30.5 27 30.5 32.5 33.5M12.5 37C18 34 27 34 32.5 37" fill="none" style="stroke:var(--d)" stroke-width="1.5"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <button class="brand" data-act="home" title="Home">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 90,27 90,73 50,96 10,73 10,27" fill="#769656"/><polygon points="50,4 90,27 50,50" fill="#eeeed2"/><polygon points="90,73 50,96 50,50" fill="#eeeed2"/><polygon points="10,73 10,27 50,50" fill="#eeeed2"/></svg>
+    <span>Overly Complicated Chess</span>
+  </button>
+  <button class="link-btn" data-act="rules">How to play</button>
+</header>
+
+<main>
+  <section id="home" class="home" hidden>
+    <div class="hero">
+      <div>
+        <h1>Chess for 2 to 25.<br><span>Peer to peer.</span></h1>
+        <p class="lede">Up to 25 armies on one board, all meeting in the middle. It runs entirely in your browser and connects players directly: make a room, send the code to your friends, play. No accounts and no game server.</p>
+        <label class="name-field"><span>Your name</span><input id="nameInput" class="input" maxlength="20" autocomplete="nickname" spellcheck="false"></label>
+        <div class="home-opts"><span class="seat-color">Rules</span>
+          <label class="opt" title="No turns. Move any piece once it has rested for 1 second. Take a king to knock that player out."><input type="checkbox" data-home-opt="rt"> Real time</label>
+          <label class="opt" title="Rooks, bishops and queens slide as far as they can go."><input type="checkbox" data-home-opt="ice"> Ice</label>
+        </div>
+        <p class="resume" id="resume" hidden>You were in a game. <button class="btn small primary" id="resumeBtn" type="button">Back to your game</button></p>
+      </div>
+      <div class="hero-board"><svg id="heroBoard" aria-label="Board preview"><g class="layer"></g></svg></div>
+    </div>
+    <div class="cards">
+      <div class="card act">
+        <h2>Host a game</h2>
+        <p class="sub">Create a room and share the code. The board grows as friends join: two players up to 25.</p>
+        <button class="btn primary" id="hostBtn">Create room</button>
+      </div>
+      <div class="card act" id="joinCard">
+        <h2>Join a game</h2>
+        <p class="sub">Enter the room code your friend sent you.</p>
+        <form id="joinForm" class="join-row" autocomplete="off">
+          <input id="joinCode" class="input" maxlength="8" placeholder="CODE" spellcheck="false" autocapitalize="characters">
+          <button class="btn primary">Join</button>
+        </form>
+      </div>
+      <div class="card act">
+        <h2>Pass &amp; play</h2>
+        <p class="sub">Everyone shares this screen. Also a good way to learn the board.</p>
+        <div class="count-row"><span class="seat-color" id="countLbl">Players</span><select class="input count-select" id="countSel" aria-labelledby="countLbl"></select></div>
+        <button class="btn" id="localBtn">Start local game</button>
+      </div>
+    </div>
+    <p class="foot">Peers find each other through the free PeerJS signaling server; moves then travel directly between browsers.</p>
+  </section>
+
+  <section id="roomScreen" class="room" hidden>
+    <div class="board-col">
+      <div class="tags" id="tagsTop"></div>
+      <div class="board-frame">
+        <div class="board-scroll" id="boardScroll">
+          <div class="board-wrap" id="boardWrap">
+            <svg id="board" aria-label="Chess board"><g class="layer"></g><g id="ghost"></g></svg>
+          </div>
+        </div>
+        <div id="promo" class="promo" hidden></div>
+        <div id="banner" class="banner" hidden></div>
+      </div>
+      <div class="tags center" id="tagsBottom"></div>
+    </div>
+    <aside class="side">
+      <div class="card" id="roomCard"></div>
+      <div class="card" id="playCard"></div>
+      <div class="card" id="matCard" hidden>
+        <div class="card-h"><h3>Material</h3></div>
+        <div class="mat-rows" id="matRows"></div>
+        <p class="sub mat-key">Pawn 1 · knight 3 · bishop 3 · rook 5 · queen 9</p>
+      </div>
+      <div class="card" id="movesCard"><div class="card-h"><h3>Moves</h3><span class="sub" id="moveCount"></span></div><div class="moves" id="moves"></div></div>
+      <div class="card" id="chatCard">
+        <div class="card-h"><h3>Chat</h3></div>
+        <div class="chat-log" id="chatLog"></div>
+        <form id="chatForm" class="chat-form" autocomplete="off"><input id="chatInput" class="input" maxlength="300" placeholder="Say something…"><button class="btn small">Send</button></form>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<div id="connecting" class="modal" hidden>
+  <div class="card">
+    <div class="spinner"></div>
+    <h2 id="connTitle">Joining room…</h2>
+    <p class="sub" id="connSub" style="margin:6px 0 16px">Finding the host. This usually takes a few seconds.</p>
+    <button class="btn" data-act="leave">Cancel</button>
+  </div>
+</div>
+
+<dialog id="rulesDlg">
+  <div class="dlg">
+    <button class="btn small x" data-act="close-rules">Close</button>
+    <h2>How to play</h2>
+    <p class="sub">Click or drag a piece to move it. Click any piece, including an opponent's, to preview where it can go (shown in blue).</p>
+    <h4>The board</h4>
+    <ul>
+      <li>Two to 25 players. Each player starts on a 4×8 home area with the usual sixteen pieces, and the home areas join up in a ring: a hexagon for three players, an octagon for four, and so on. Two players get an ordinary chessboard and play ordinary chess.</li>
+      <li>Every home area is two 4×4 quadrants, and all the quadrants meet at the centre.</li>
+      <li>Past six players the board is bigger than the screen, so it scrolls. It starts on your own pieces.</li>
+      <li>Turn order is White → Black → Red, then Blue, Orange and Purple when they're playing, going clockwise.</li>
+      <li>Pawns advance toward the centre, cross into an opponent's area, and promote on that opponent's back rank.</li>
+      <li>Two squares per player touch the centre point. Moves that pass diagonally through it (bishop, queen, king, pawn captures, and knight jumps near it) can carry on round either side of the centre, so a piece there may have extra options. The move hints show every one.</li>
+    </ul>
+    <h4>Check, mate and winning</h4>
+    <ul>
+      <li>Kings can't be captured. Your move can't leave your king attacked by <em>any</em> opponent.</li>
+      <li>If you start your turn in checkmate, you're out and your pieces leave the board. The last king standing wins.</li>
+      <li>If you have no legal moves but aren't in check, your turn is skipped. With only two players left, that's stalemate and a draw.</li>
+      <li>Castling and en passant work as usual. An en passant chance lasts until the pawn's owner moves again.</li>
+      <li>Threefold repetition, 50 moves each without a capture or pawn move, or too little material left is a draw.</li>
+    </ul>
+    <h4>Real time and ice</h4>
+    <ul>
+      <li>Tick these under your name before you start, or in the lobby if you're hosting. They work together, and with any number of players.</li>
+      <li><b>Real time:</b> there are no turns. Move any of your pieces whenever it's ready. A piece that has just moved rests for 1 second (it goes pale). There's no check: take a player's king and they're out. The last king standing wins.</li>
+      <li><b>Ice:</b> rooks, bishops and queens can't stop part-way. They slide to the edge of the board, stop in front of one of their own pieces, or slide into the first enemy piece and take it. A pawn that can take the double step always does.</li>
+    </ul>
+    <h4>Material</h4>
+    <ul>
+      <li>The material counter adds up what each army still has on the board: pawn 1, knight 3, bishop 3, rook 5, queen 9. Everyone starts on 39. A promoted pawn counts as the piece it became.</li>
+      <li>Under each player are the pieces they have taken.</li>
+    </ul>
+    <h4>Playing online</h4>
+    <ul>
+      <li>The host creates a room and shares the code. Everyone else opens this page and joins with that code.</li>
+      <li>Everyone who joins the lobby gets a seat, and the board grows to fit: two players up to 25. If the host is on their own, they play the empty seat. Anyone past the 25th watches until a seat comes free.</li>
+      <li>The host can fix the number of players instead, say 2 for an ordinary game. Then the first to join play and everyone else watches.</li>
+      <li>Click Sit here to change colour, or Stand up to watch instead. The host presses Start when everyone's in.</li>
+      <li>For pass &amp; play, pick the number of players yourself.</li>
+      <li>If you reload or drop out, the page reconnects you to your seat on its own. The game lives in the host's tab, so the room closes when the host leaves.</li>
+    </ul>
+  </div>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+// @@ENGINE_START
+/* =====================================================================
+   Rules engine. The board is one 4x8 half per player (0 White, 1 Black,
+   2 Red, 3 Blue, ... up to 25 players), arranged in a ring round the centre,
+   each in its owner's frame: row 0 = back rank, cols 0..7 = left..right
+   as that player sees it. step() maps (cell, direction) to neighbouring
+   cell(s); crossing into another half flips the frame, which step() reports.
+   Three players make a hexagon, four an octagon, and so on: the rules are
+   the same, only the ring is longer. Two players make a square, which is an
+   ordinary chessboard. A board of n halves has 32n cells, so the player
+   count can always be read off the board itself.
+   ===================================================================== */
+const COLORS = ['White', 'Black', 'Red', 'Blue', 'Orange', 'Purple', 'Yellow', 'Pink', 'Teal', 'Brown',
+  'Grey', 'Navy', 'Maroon', 'Lime', 'Cyan', 'Magenta', 'Olive', 'Coral', 'Indigo', 'Mint',
+  'Lavender', 'Gold', 'Sky', 'Crimson', 'Silver'];
+const MIN_PLAYERS = 2, MAX_PLAYERS = COLORS.length;
+const clampN = n => Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, (n | 0) || MIN_PLAYERS));
+const VALUE = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+// Real time: how long a piece rests after it moves before it can move again.
+const COOLDOWN = 1000; // fixed: every real-time game uses 1 second
+// Each army is set up as its owner sees it: queen on the left of the king. With two
+// players that would put the queens on different files, so Black's row is the mirror
+// image, as in ordinary chess.
+const homeRow = (n, p) => (n === 2 && p === 1 ? 'RNBKQBNR' : 'RNBQKBNR');
+const ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+// The left half (cols 0-3) of h meets the right half of h+1; its right half meets h-1.
+function makeTopo(n) {
+  // Two players use ordinary chess names (a1-h8) and three the usual three-player
+  // names (files A-L, ranks 1-12). Bigger boards would run out of letters, so there
+  // every half has files A-H and four ranks of its own: White 1-4, Black 5-8, ...
+  const FILES = ['LKJIDCBA', 'HGFEIJKL', 'ABCDEFGH'];
+  const name = n === 2 ? (h, r, c) => (h ? 'ABCDEFGH'[7 - c] + (8 - r) : 'ABCDEFGH'[c] + (r + 1))
+    : n === 3 ? (h, r, c) => FILES[h][c] + (h === 0 ? 8 - r : h === 1 ? 12 - r : r + 1)
+    : (h, r, c) => 'ABCDEFGH'[c] + (h * 4 + r + 1);
+  const at = (h, r, c) => h * 32 + r * 8 + c;
+  const side = (h, c) => (c < 4 ? (h + 1) % n : (h + n - 1) % n);
+  const cells = [];
+  for (let h = 0; h < n; h++) for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++)
+    cells.push({ id: at(h, r, c), h, r, c, name: name(h, r, c), dark: (r + c) % 2 === 0 });
+  return {
+    cells,
+    step(id, dr, dc) {
+      const h = id >> 5, r = (id >> 3) & 3, c = id & 7, nr = r + dr, nc = c + dc;
+      if (nr < 0 || nc < 0 || nc > 7) return [];
+      if (nr < 4) return [[at(h, nr, nc), false]];
+      if (dc === 0 || (c < 4) === (nc < 4)) return [[at(side(h, nc), 3, 7 - nc), true]];
+      // A diagonal through the centre point can go round either side of it. On the
+      // two-player board both ways reach the same square: there is only one.
+      const a = at(side(h, c), 3, 7 - c - dc), b = at(side(h, nc), 3, 7 - nc);
+      return a === b ? [[a, true]] : [[a, true], [b, true]];
+    },
+    pawnDir: (p, id) => ((id >> 5) === p ? 1 : -1),
+    pawnStart: (p, id) => (id >> 5) === p && ((id >> 3) & 3) === 1,
+    promoZone: (p, id) => (id >> 5) !== p && ((id >> 3) & 3) === 0,
+    backRank: p => [0, 1, 2, 3, 4, 5, 6, 7].map(c => at(p, 0, c)),
+  };
+}
+
+// Knight = two steps one way and one step sideways, in any order.
+function knightTargets(topo, id) {
+  const set = new Set();
+  for (const d of ORTH) {
+    const perps = d[0] === 0 ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]];
+    for (const p of perps) for (const seq of [[d, d, p], [d, p, d], [p, d, d]]) {
+      let cur = id, s = 1, ok = true;
+      for (const v of seq) {
+        const nx = topo.step(cur, s * v[0], s * v[1])[0];
+        if (!nx) { ok = false; break; }
+        cur = nx[0];
+        if (nx[1]) s = -s;
+      }
+      if (ok && cur !== id) set.add(cur);
+    }
+  }
+  return [...set];
+}
+function kingTargets(topo, id) {
+  const set = new Set();
+  for (const [dr, dc] of ORTH.concat(DIAG)) for (const [nx] of topo.step(id, dr, dc)) if (nx !== id) set.add(nx);
+  return [...set];
+}
+function finishTopo(topo) {
+  const raw = topo.step, table = topo.cells.map(c => {
+    const row = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) row.push(raw(c.id, dr, dc));
+    return row;
+  });
+  topo.step = (id, dr, dc) => table[id][(dr + 1) * 3 + dc + 1];
+  topo.knight = topo.cells.map(c => knightTargets(topo, c.id));
+  topo.king = topo.cells.map(c => kingTargets(topo, c.id));
+  return topo;
+}
+const TOPOS = {};
+const topo = n => TOPOS[n] || (TOPOS[n] = finishTopo(makeTopo(n)));
+const tOf = B => topo(B.length >> 5);
+
+// opts.rt: real time, no turns. opts.ice: sliding pieces go as far as they can.
+function newGame(n = 3, opts = {}) {
+  n = clampN(n);
+  const T = topo(n), board = Array(T.cells.length).fill(null);
+  for (let p = 0; p < n; p++) T.backRank(p).forEach((id, i) => {
+    board[id] = { p, t: homeRow(n, p)[i] };
+    board[T.step(id, T.pawnDir(p, id), 0)[0][0]] = { p, t: 'P' };
+  });
+  const G = {
+    gid: Math.random().toString(36).slice(2, 9), board, turn: 0,
+    alive: Array(n).fill(true), ep: Array(n).fill(null), hist: [], half: 0, ply: 0,
+    reps: {}, over: false, result: null, last: null, rt: !!opts.rt, ice: !!opts.ice,
+  };
+  G.reps[posKey(G)] = 1;
+  return G;
+}
+
+function rays(B, from, dirs) {
+  const T = tOf(B), out = [], seen = new Set();
+  for (const [dr, dc] of dirs) {
+    const stack = [[from, dr, dc, 0]];
+    while (stack.length) {
+      const [cur, a, b, n] = stack.pop();
+      if (n > 24) continue;
+      for (const [nx, flip] of T.step(cur, a, b)) {
+        if (nx === from) continue;
+        if (!seen.has(nx)) { seen.add(nx); out.push(nx); }
+        if (!B[nx]) stack.push([nx, flip ? -a : a, flip ? -b : b, n + 1]);
+      }
+    }
+  }
+  return out;
+}
+const SLIDES = { R: ORTH, B: DIAG, Q: ORTH.concat(DIAG) };
+
+// Ice: a sliding piece can't stop part-way. It goes on to the edge of the board,
+// stops in front of one of its own pieces, or slides into the first enemy piece
+// and takes it. Through the centre each way round is its own slide.
+function slides(B, from, dirs, p) {
+  const T = tOf(B), out = new Set();
+  for (const [dr, dc] of dirs) {
+    const stack = [[from, dr, dc, 0]];
+    while (stack.length) {
+      const [cur, a, b, n] = stack.pop();
+      const next = n > 24 ? [] : T.step(cur, a, b).filter(([nx]) => nx !== from);
+      if (!next.length) { if (cur !== from) out.add(cur); continue; }
+      for (const [nx, flip] of next) {
+        const x = B[nx];
+        if (!x) stack.push([nx, flip ? -a : a, flip ? -b : b, n + 1]);
+        else if (x.p !== p) out.add(nx);
+        else if (cur !== from) out.add(cur);
+      }
+    }
+  }
+  return [...out];
+}
+
+function pieceMoves(G, id, out) {
+  const B = G.board, pc = B[id], T = tOf(B);
+  const push = (to, x) => out.push(Object.assign({ from: id, to }, x));
+  const pawnPush = (to, x) => {
+    if (T.promoZone(pc.p, to)) for (const promo of 'QRBN') push(to, Object.assign({ promo }, x));
+    else push(to, x);
+  };
+  if (pc.t === 'P') {
+    const dr = T.pawnDir(pc.p, id), f = T.step(id, dr, 0)[0];
+    if (f && !B[f[0]]) {
+      const f2 = T.pawnStart(pc.p, id) ? T.step(f[0], f[1] ? -dr : dr, 0)[0] : null, two = f2 && !B[f2[0]];
+      if (!(G.ice && two)) pawnPush(f[0]); // on ice a pawn that can go two, does
+      if (two) push(f2[0], { dbl: f[0] });
+    }
+    for (const dc of [1, -1]) for (const [to] of T.step(id, dr, dc)) {
+      const t = B[to];
+      if (t) { if (t.p !== pc.p) pawnPush(to); continue; }
+      for (let q = 0; q < G.ep.length; q++) {
+        const e = G.ep[q], v = e && B[e.pawn];
+        if (q !== pc.p && e && e.target === to && v && v.t === 'P' && v.p === q) push(to, { ep: e.pawn });
+      }
+    }
+    return;
+  }
+  const targets = pc.t === 'N' ? T.knight[id] : pc.t === 'K' ? T.king[id]
+    : G.ice ? slides(B, id, SLIDES[pc.t], pc.p) : rays(B, id, SLIDES[pc.t]);
+  for (const to of targets) { const t = B[to]; if (!t || t.p !== pc.p) push(to); }
+}
+
+function attacks(B, from, target) {
+  const pc = B[from], T = tOf(B);
+  if (pc.t === 'N') return T.knight[from].includes(target);
+  if (pc.t === 'K') return T.king[from].includes(target);
+  if (pc.t === 'P') {
+    const dr = T.pawnDir(pc.p, from);
+    for (const dc of [1, -1]) for (const [to] of T.step(from, dr, dc)) if (to === target) return true;
+    return false;
+  }
+  for (const [dr, dc] of SLIDES[pc.t]) if (rayHits(B, from, dr, dc, target, 0)) return true;
+  return false;
+}
+function rayHits(B, cur, a, b, target, n) {
+  for (const [nx, flip] of tOf(B).step(cur, a, b)) {
+    if (nx === target) return true;
+    if (!B[nx] && n < 24 && rayHits(B, nx, flip ? -a : a, flip ? -b : b, target, n + 1)) return true;
+  }
+  return false;
+}
+function attacked(B, target, by) {
+  for (let i = 0; i < B.length; i++) {
+    const x = B[i];
+    if (x && by.includes(x.p) && attacks(B, i, target)) return true;
+  }
+  return false;
+}
+function findKing(B, p) {
+  for (let i = 0; i < B.length; i++) { const x = B[i]; if (x && x.p === p && x.t === 'K') return i; }
+  return -1;
+}
+function opponents(G, p) { const o = []; for (let q = 0; q < G.alive.length; q++) if (q !== p && G.alive[q]) o.push(q); return o; }
+function aliveCount(G) { return G.alive.filter(Boolean).length; }
+function nextAlive(G, p) {
+  const n = G.alive.length;
+  for (let i = 1; i <= n; i++) { const q = (p + i) % n; if (G.alive[q]) return q; }
+  return p;
+}
+function inCheck(G, p) {
+  if (!G.alive[p]) return false;
+  const k = findKing(G.board, p);
+  return k >= 0 && attacked(G.board, k, opponents(G, p));
+}
+
+function doMove(B, m) {
+  const nb = B.slice(), pc = nb[m.from];
+  nb[m.from] = null;
+  if (m.ep != null) nb[m.ep] = null;
+  nb[m.to] = { p: pc.p, t: m.promo || pc.t, m: 1 };
+  if (m.castle) { nb[m.rook[1]] = { p: pc.p, t: 'R', m: 1 }; nb[m.rook[0]] = null; }
+  return nb;
+}
+
+function legalMoves(G, p) {
+  if (G.over || !G.alive[p]) return [];
+  const B = G.board, opp = opponents(G, p), pseudo = [];
+  for (let i = 0; i < B.length; i++) if (B[i] && B[i].p === p) pieceMoves(G, i, pseudo);
+  // Real time has no check: a king may walk into danger, and may be taken.
+  const safe = i => G.rt || !attacked(B, i, opp);
+  const out = G.rt ? pseudo : pseudo.filter(m => {
+    if (B[m.to] && B[m.to].t === 'K') return false; // kings are never captured
+    const nb = doMove(B, m), k = findKing(nb, p);
+    return k < 0 || !attacked(nb, k, opp);
+  });
+  // Castling: the king moves two squares toward a rook that hasn't moved, and the
+  // rook jumps over it. Three squares away is the short side (O-O), four the long.
+  const br = tOf(B).backRank(p), kc = homeRow(G.alive.length, p).indexOf('K'), k = B[br[kc]];
+  if (k && k.t === 'K' && k.p === p && !k.m && safe(br[kc])) {
+    for (const rc of [7, 0]) {
+      const d = rc > kc ? 1 : -1, r = B[br[rc]];
+      if (!r || r.t !== 'R' || r.p !== p || r.m) continue;
+      const between = [];
+      for (let c = kc + d; c !== rc; c += d) between.push(br[c]);
+      if (between.every(i => !B[i]) && [br[kc + d], br[kc + 2 * d]].every(safe))
+        out.push({ from: br[kc], to: br[kc + 2 * d], castle: Math.abs(rc - kc) === 3 ? 'K' : 'Q', rook: [br[rc], br[kc + d]] });
+    }
+  }
+  return out;
+}
+
+function sanOf(G, m, legal) {
+  if (m.castle) return m.castle === 'K' ? 'O-O' : 'O-O-O';
+  const T = tOf(G.board), nm = id => T.cells[id].name.toLowerCase(), pc = G.board[m.from];
+  const cap = !!G.board[m.to] || m.ep != null;
+  if (pc.t === 'P') return (cap ? nm(m.from)[0] + 'x' : '') + nm(m.to) + (m.promo ? '=' + m.promo : '');
+  let s = pc.t;
+  const others = legal.filter(o => o.to === m.to && o.from !== m.from && !o.castle && G.board[o.from].t === pc.t);
+  if (others.length) {
+    const f = nm(m.from)[0], r = nm(m.from).slice(1);
+    if (others.every(o => nm(o.from)[0] !== f)) s += f;
+    else if (others.every(o => nm(o.from).slice(1) !== r)) s += r;
+    else s += nm(m.from);
+  }
+  return s + (cap ? 'x' : '') + nm(m.to);
+}
+
+function posKey(G) {
+  let s = G.turn + ':';
+  for (const x of G.board)
+    s += x ? String.fromCharCode(65 + x.p * 16 + 'KQRBNP'.indexOf(x.t) * 2 + (x.m && (x.t === 'K' || x.t === 'R') ? 1 : 0)) : '.';
+  s += ':' + G.ep.map(e => (e ? e.target : '')).join(',') + ':' + G.alive.map(Number).join('');
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619);
+    b = Math.imul(b ^ c, 2246822519); b ^= b >>> 13;
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+function insufficient(B) {
+  let minors = 0;
+  for (const x of B) if (x) {
+    if (x.t === 'Q' || x.t === 'R' || x.t === 'P') return false;
+    if (x.t !== 'K') minors++;
+  }
+  return minors <= 1;
+}
+
+function finish(N, winner, reason) { N.over = true; N.result = { winner, reason }; }
+function eliminate(N, q, how) {
+  const k = findKing(N.board, q);
+  const by = how === 'mate' && k >= 0 ? opponents(N, q).filter(o => attacked(N.board, k, [o])) : [];
+  N.alive[q] = false;
+  N.ep[q] = null;
+  N.hist.push({ ev: how, p: q, by });
+  const left = [];
+  N.alive.forEach((a, i) => a && left.push(i));
+  if (left.length === 1) { N.turn = left[0]; finish(N, left[0], { mate: 'checkmate', forfeit: 'forfeit', king: 'capture' }[how] || 'resignation'); }
+  else N.board = N.board.map(x => (x && x.p === q ? null : x)); // knocked-out armies leave the board
+}
+// Find the next player who can move, knocking out anyone who starts their turn mated.
+function settle(N, q) {
+  let passes = 0;
+  for (let guard = 0; guard < 4 * N.alive.length && !N.over; guard++) {
+    if (legalMoves(N, q).length) { N.turn = q; return; }
+    if (inCheck(N, q)) { eliminate(N, q, 'mate'); passes = 0; }
+    else if (aliveCount(N) <= 2) { N.turn = q; finish(N, null, 'stalemate'); return; }
+    else {
+      N.hist.push({ ev: 'pass', p: q });
+      if (++passes >= aliveCount(N)) { N.turn = q; finish(N, null, 'nomoves'); return; }
+    }
+    q = nextAlive(N, q);
+  }
+}
+function drawChecks(N) {
+  const key = posKey(N);
+  N.reps[key] = (N.reps[key] || 0) + 1;
+  if (N.reps[key] >= 3) finish(N, null, 'repetition');
+  else if (N.half >= 50 * aliveCount(N)) finish(N, null, 'fifty');
+  else if (insufficient(N.board)) finish(N, null, 'material');
+}
+function applyMove(G, m) {
+  const p = G.turn, pc = G.board[m.from];
+  const san = sanOf(G, m, legalMoves(G, p));
+  const victim = m.ep != null ? G.board[m.ep] : G.board[m.to], capture = !!victim;
+  const N = Object.assign({}, G, {
+    board: doMove(G.board, m), ep: G.ep.slice(), alive: G.alive.slice(),
+    hist: G.hist.slice(), reps: Object.assign({}, G.reps),
+  });
+  N.ep[p] = m.dbl != null ? { target: m.dbl, pawn: m.to } : null;
+  N.half = pc.t === 'P' || capture ? 0 : G.half + 1;
+  N.ply = G.ply + 1;
+  N.last = { from: m.from, to: m.to, p };
+  const checks = opponents(N, p).some(q => inCheck(N, q));
+  const entry = { p, san, from: m.from, to: m.to };
+  if (victim) { entry.cap = victim.t; entry.cp = victim.p; }
+  N.hist.push(entry);
+  const before = N.hist.length;
+  settle(N, nextAlive(N, p));
+  const mated = N.hist.slice(before).some(h => h.ev === 'mate');
+  entry.san = san + (mated ? '#' : checks ? '+' : '');
+  if (!N.over) drawChecks(N);
+  return N;
+}
+function applyResign(G, p, how = 'resign') {
+  const N = Object.assign({}, G, { board: G.board.slice(), alive: G.alive.slice(), ep: G.ep.slice(), hist: G.hist.slice() });
+  N.ply = G.ply + 1;
+  eliminate(N, p, how);
+  if (!N.over && !N.rt) settle(N, N.turn === p ? nextAlive(N, p) : N.turn);
+  return N;
+}
+// Real time: anyone moves whenever their piece is ready, and the piece then rests.
+// Taking a king knocks that player out. With no turns there is no check, stalemate
+// or draw by repetition: the last king standing wins.
+function applyRealtime(G, m, now) {
+  const pc = G.board[m.from], p = pc.p;
+  const san = sanOf(G, m, legalMoves(G, p));
+  const victim = m.ep != null ? G.board[m.ep] : G.board[m.to];
+  const N = Object.assign({}, G, { board: doMove(G.board, m), ep: G.ep.slice(), alive: G.alive.slice(), hist: G.hist.slice() });
+  N.board[m.to] = Object.assign({}, N.board[m.to], { r: now + COOLDOWN });
+  if (m.castle) N.board[m.rook[1]] = Object.assign({}, N.board[m.rook[1]], { r: now + COOLDOWN });
+  N.ep[p] = m.dbl != null ? { target: m.dbl, pawn: m.to } : null;
+  N.ply = G.ply + 1;
+  N.turn = p;
+  N.last = { from: m.from, to: m.to, p };
+  const kill = victim && victim.t === 'K';
+  const entry = { p, san: san + (kill ? '#' : ''), from: m.from, to: m.to };
+  if (victim) { entry.cap = victim.t; entry.cp = victim.p; }
+  N.hist.push(entry);
+  if (kill) { eliminate(N, victim.p, 'king'); N.hist.find((h, i) => i >= N.hist.length - 1 && h.ev === 'king').by = [p]; }
+  return N;
+}
+// Points each army still has on the board: pawn 1, knight 3, bishop 3, rook 5, queen 9.
+function material(G) {
+  const pts = G.alive.map(() => 0);
+  for (const x of G.board) if (x) pts[x.p] += VALUE[x.t];
+  return pts;
+}
+// @@ENGINE_END
+
+/* =====================================================================
+   App state
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d, session) { try { const v = (session ? sessionStorage : localStorage).getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v, session) { try { (session ? sessionStorage : localStorage).setItem(k, JSON.stringify(v)); } catch {} },
+  del(k, session) { try { (session ? sessionStorage : localStorage).removeItem(k); } catch {} },
+};
+const SESSION = 'chess3p.session';
+const REASON = {
+  checkmate: 'by checkmate', resignation: 'by resignation', forfeit: 'by forfeit',
+  stalemate: 'Stalemate', repetition: 'Threefold repetition', fifty: '50-move rule',
+  material: 'Insufficient material', nomoves: 'Nobody can move', capture: 'by taking the last king',
+};
+const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20);
+const randomName = () => ['Bold', 'Swift', 'Quiet', 'Lucky', 'Clever', 'Brave', 'Sly', 'Grand'][Math.random() * 8 | 0] + ' ' +
+  ['Rook', 'Knight', 'Bishop', 'Pawn', 'Queen', 'King'][Math.random() * 6 | 0];
+
+// Per-tab id (sessionStorage) so a reload reclaims your seat, but two tabs are two players.
+const myId = store.get('chess3p.id', null, true) || (() => {
+  const id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  store.set('chess3p.id', id, true);
+  return id;
+})();
+let myName = cleanName(store.get('chess3p.name', '')) || '';
+// How many players a new room or local game has. A room's own count is the length of its seats.
+let homeN = clampN(store.get('chess3p.players', 3));
+// Real time and ice, for the next room or local game.
+let homeOpts = Object.assign({ rt: false, ice: false }, store.get('chess3p.opts', {}));
+const optsOf = r => Object.assign({ rt: false, ice: false }, r && r.opts);
+const modeNames = o => [o.rt && 'Real time', o.ice && 'Ice'].filter(Boolean);
+// The host's clock, which decides when a resting piece is ready again. A client
+// works it out from the time stamped on each update, less the trip, so it errs late.
+const hostNow = () => Date.now() - (role === 'client' ? net.skew || 0 : 0);
+const isReady = x => !x.r || x.r <= hostNow();
+let role = null; // 'local' | 'host' | 'client'
+let room = null; // shared state; the host's copy is authoritative
+
+const ui = {
+  sel: null, moves: [], peek: false, view: null, drag: null, lift: null, promo: null, undo: [],
+  lastPly: null, noAnim: null, chatKey: null, bannerClosed: null,
+  coords: store.get('chess3p.coords', true), sound: store.get('chess3p.sound', true),
+  autoRotate: store.get('chess3p.autorotate', false),
+};
+
+let preview = null;
+const roomN = () => (room.game ? room.game.alive.length : room.seats.length);
+const shownGame = () => room.game || (preview && preview.alive.length === room.seats.length ? preview : (preview = newGame(room.seats.length)));
+const moveCache = new WeakMap();
+function movesFor(G, p) {
+  let c = moveCache.get(G);
+  if (!c) moveCache.set(G, (c = {}));
+  return c[p] || (c[p] = legalMoves(G, p));
+}
+const checkCache = new WeakMap();
+function checkedKings(G) { // king squares currently under attack (for highlighting)
+  if (checkCache.has(G)) return checkCache.get(G);
+  const out = [];
+  for (let p = 0; p < G.alive.length; p++) {
+    const k = findKing(G.board, p);
+    const by = [];
+    for (let q = 0; q < G.alive.length; q++) if (q !== p && G.alive[q]) by.push(q);
+    if (k >= 0 && by.length && attacked(G.board, k, by)) out.push(k);
+  }
+  checkCache.set(G, out);
+  return out;
+}
+const memberName = id => (id && room.members[id] ? room.members[id].name : null);
+const mySeats = () => room.seats.map((s, i) => (s === myId ? i : -1)).filter(i => i >= 0);
+
+function viewBottom() {
+  if (ui.view != null && ui.view < roomN()) return ui.view;
+  if (role === 'local') return ui.autoRotate && room.game && !room.game.over ? room.game.turn : 0;
+  const mine = mySeats();
+  return mine.length ? mine[0] : 0;
+}
+
+/* =====================================================================
+   Board drawing
+   ===================================================================== */
+// The board is a regular polygon with two corners per player: a hexagon for three,
+// an octagon for four. Each half is drawn along the bottom edge, then rotated in
+// 360/n degree steps so the viewer's own half is at the bottom. A half's two
+// quadrants are kites (corner, side midpoints, centre) filled with a bilinear 4x4
+// grid. The radius grows with n so the squares round the rim stay the same size.
+const GEO = {};
+function geometry(n, bottom) {
+  const gk = n + ':' + bottom;
+  if (GEO[gk]) return GEO[gk];
+  const T = topo(n), a = Math.PI / (2 * n), R = 250 / Math.sin(a);
+  const V = t => [R * Math.cos(t), R * Math.sin(t)], mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const VL = V(Math.PI / 2 + a), VR = V(Math.PI / 2 - a), MB = mid(VL, VR), O = [0, 0];
+  const ML = mid(VL, V(Math.PI / 2 + 3 * a)), MR = mid(VR, V(Math.PI / 2 - 3 * a));
+  const bil = (q, u, v) => [0, 1].map(k => (1 - u) * (1 - v) * q[0][k] + u * (1 - v) * q[1][k] + (1 - u) * v * q[2][k] + u * v * q[3][k]);
+  const cells = T.cells.map(c => {
+    const q = c.c < 4 ? [VL, MB, ML, O] : [MB, VR, O, MR];
+    const u0 = (c.c % 4) / 4, u1 = u0 + 0.25, v0 = c.r / 4, v1 = v0 + 0.25;
+    const turn = ((((c.h - bottom) % n) + n) % n) * 2 * Math.PI / n, cs = Math.cos(turn), sn = Math.sin(turn);
+    const rot = ([x, y]) => [x * cs - y * sn, x * sn + y * cs];
+    const pts = [bil(q, u0, v0), bil(q, u1, v0), bil(q, u1, v1), bil(q, u0, v1)].map(rot);
+    const [cx, cy] = rot(bil(q, (u0 + u1) / 2, (v0 + v1) / 2));
+    let m = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % 4];
+      m = Math.min(m, Math.abs((bx - ax) * (ay - cy) - (ax - cx) * (by - ay)) / Math.hypot(bx - ax, by - ay));
+    }
+    const poly = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+    return { id: c.id, pts, poly, cx, cy, size: n === 2 ? m * 1.75 : Math.max(n > 3 ? 46 : 56, Math.min(76, m * 2.15)) };
+  });
+  const corners = Array.from({ length: 2 * n }, (_, k) => V(Math.PI / 2 + a + 2 * a * k));
+  const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]), pad = 14;
+  const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
+  const vb = [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0];
+  const rim = `<polygon class="rim" points="${corners.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}"/>`;
+  const byId = [];
+  for (const c of cells) byId[c.id] = c;
+  return (GEO[gk] = { cells, byId, vb, rim, ratio: vb[2] / vb[3] });
+}
+
+function drawBoard(svg, G, bottom, st = {}) {
+  const n = G.alive.length, T = topo(n), geo = geometry(n, bottom), B = G.board, at = id => geo.byId[id];
+  const f = v => v.toFixed(1);
+  svg.setAttribute('viewBox', geo.vb.join(' '));
+  let h = '';
+  for (const c of geo.cells) h += `<polygon class="sq ${T.cells[c.id].dark ? 'd' : 'l'}" data-cell="${c.id}" points="${c.poly}"/>`;
+  if (G.last) h += `<polygon class="ov-last" points="${at(G.last.from).poly}"/><polygon class="ov-last" points="${at(G.last.to).poly}"/>`;
+  if (st.sel != null) h += `<polygon class="ov-sel" points="${at(st.sel).poly}"/>`;
+  for (const id of st.checks || []) { const c = at(id); h += `<circle class="ov-chk" cx="${f(c.cx)}" cy="${f(c.cy)}" r="${f(c.size * 0.62)}"/>`; }
+  if (st.coords) {
+    const hinted = new Set((st.moves || []).map(m => m.to));
+    for (const c of geo.cells) {
+      if (B[c.id] || hinted.has(c.id)) continue;
+      const tc = T.cells[c.id];
+      h += `<text class="lbl ${tc.dark ? 'on-d' : 'on-l'}" x="${f(c.cx)}" y="${f(c.cy)}">${tc.name}</text>`;
+    }
+  }
+  const seen = new Set();
+  for (const m of st.moves || []) {
+    if (seen.has(m.to)) continue;
+    seen.add(m.to);
+    const c = at(m.to), k = st.peek ? ' peek' : '';
+    h += B[m.to] || m.ep != null
+      ? `<circle class="hint-cap${k}" cx="${f(c.cx)}" cy="${f(c.cy)}" r="${f(c.size * 0.45)}" stroke-width="${f(c.size * 0.085)}"/>`
+      : `<circle class="hint${k}" cx="${f(c.cx)}" cy="${f(c.cy)}" r="${f(c.size * 0.15)}"/>`;
+  }
+  h += '<polygon class="ov-hover" points="0,0"/>';
+  for (let id = 0; id < B.length; id++) {
+    const x = B[id];
+    if (!x) continue;
+    const c = at(id), s = c.size;
+    h += `<use href="#p${x.t}" class="pc s${x.p}${st.lift === id ? ' lift' : ''}${G.rt && x.r > st.now ? ' cool' : ''}" data-pc="${id}" x="${f(c.cx - s / 2)}" y="${f(c.cy - s / 2)}" width="${f(s)}" height="${f(s)}"/>`;
+  }
+  h += geo.rim;
+  svg.querySelector('.layer').innerHTML = h;
+}
+
+const boardSvg = $('#board');
+function renderBoard() {
+  const G = shownGame(), now = hostNow();
+  drawBoard(boardSvg, G, viewBottom(), {
+    sel: ui.sel, moves: ui.moves, peek: ui.peek, coords: ui.coords, lift: ui.lift, now,
+    checks: room.game ? checkedKings(G) : [],
+  });
+  // Real time: draw again the moment the next resting piece is ready.
+  clearTimeout(ui.coolTimer);
+  if (G.rt && !G.over) {
+    let next = Infinity;
+    for (const x of G.board) if (x && x.r > now) next = Math.min(next, x.r);
+    if (next < Infinity) ui.coolTimer = setTimeout(() => {
+      if (!room) return;
+      if (ui.sel != null && !ui.drag) { if (shownGame().board[ui.sel]) select(ui.sel); else clearSel(); }
+      renderBoard();
+    }, next - now + 30);
+  }
+}
+function animateLast(G) {
+  const geo = geometry(G.alive.length, viewBottom()), a = geo.byId[G.last.from], b = geo.byId[G.last.to];
+  const el = boardSvg.querySelector(`use[data-pc="${G.last.to}"]`);
+  if (!el || !el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el.animate([{ transform: `translate(${a.cx - b.cx}px, ${a.cy - b.cy}px)` }, { transform: 'translate(0px, 0px)' }],
+    { duration: 190, easing: 'cubic-bezier(.2,.7,.3,1)' });
+}
+function fitBoard() {
+  if (!room || $('#roomScreen').hidden) return;
+  const n = roomN(), ratio = geometry(n, viewBottom()).ratio;
+  const availW = $('.board-col').clientWidth;
+  const used = $('.top').offsetHeight + $('#tagsTop').offsetHeight + $('#tagsBottom').offsetHeight + 24;
+  const availH = Math.max(300, window.innerHeight - used);
+  const fit = Math.floor(Math.min(availW, availH * ratio));
+  // Past six players, fitting the board on screen would shrink the squares to
+  // specks. It stays big enough to play on instead, and scrolls.
+  const w = n > 6 ? Math.max(fit, n * 190) : fit, big = w > fit;
+  const wrap = $('#boardWrap'), sc = $('#boardScroll');
+  wrap.style.width = w + 'px';
+  wrap.style.height = Math.floor(w / ratio) + 'px';
+  sc.classList.toggle('big', big);
+  sc.style.width = big ? availW + 'px' : '';
+  sc.style.height = big ? availH + 'px' : '';
+  $('#tagsTop').style.width = $('#tagsBottom').style.width = Math.min(w, availW) + 'px';
+  // Start on the viewer's own pieces, which are at the bottom in the middle.
+  const key = big ? [n, viewBottom(), w].join(':') : null;
+  if (big && ui.scrollKey !== key) { sc.scrollLeft = (w - availW) / 2; sc.scrollTop = sc.scrollHeight; }
+  ui.scrollKey = key;
+}
+
+/* =====================================================================
+   Board interaction
+   ===================================================================== */
+function select(cell) {
+  const G = shownGame(), pc = G.board[cell];
+  const live = room.game && !G.over;
+  ui.sel = cell;
+  ui.peek = !(live && room.seats[pc.p] === myId && (G.rt ? isReady(pc) : G.turn === pc.p));
+  ui.moves = live || !room.game ? movesFor(G, pc.p).filter(m => m.from === cell) : [];
+}
+function clearSel() { ui.sel = null; ui.moves = []; ui.peek = false; }
+const cellOf = el => { const c = el && el.closest ? el.closest('[data-cell]') : null; return c ? +c.dataset.cell : null; };
+function svgPoint(e) {
+  const m = boardSvg.getScreenCTM();
+  return m ? new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()) : { x: 0, y: 0 };
+}
+
+boardSvg.addEventListener('pointerdown', e => {
+  if (!room || ui.promo || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  unlockAudio();
+  const cell = cellOf(e.target), G = shownGame();
+  if (cell == null) { clearSel(); renderBoard(); return; }
+  if (ui.sel != null && !ui.peek && ui.moves.some(m => m.to === cell)) { e.preventDefault(); tryMove(ui.sel, cell, false); return; }
+  if (!G.board[cell]) { if (ui.sel != null) { clearSel(); renderBoard(); } return; }
+  e.preventDefault();
+  const again = ui.sel === cell;
+  select(cell);
+  if (!ui.peek) {
+    ui.drag = { from: cell, pid: e.pointerId, x: e.clientX, y: e.clientY, moved: false, again };
+    try { boardSvg.setPointerCapture(e.pointerId); } catch {}
+  } else if (again) clearSel();
+  renderBoard();
+});
+boardSvg.addEventListener('pointermove', e => {
+  const d = ui.drag;
+  if (!d || e.pointerId !== d.pid) return;
+  if (!d.moved) {
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
+    d.moved = true;
+    const pc = shownGame().board[d.from], s = geometry(roomN(), viewBottom()).byId[d.from].size * 1.18;
+    $('#ghost').innerHTML = `<use href="#p${pc.t}" class="pc ghostpc s${pc.p}" width="${s}" height="${s}" data-s="${s}"/>`;
+    ui.lift = d.from;
+    renderBoard();
+  }
+  const g = $('#ghost use'), p = svgPoint(e), s = +g.dataset.s;
+  g.setAttribute('x', p.x - s / 2);
+  g.setAttribute('y', p.y - s / 2);
+  const over = cellOf(document.elementFromPoint(e.clientX, e.clientY));
+  const hov = boardSvg.querySelector('.ov-hover');
+  if (hov) hov.setAttribute('points', over != null && ui.moves.some(m => m.to === over) ? geometry(roomN(), viewBottom()).byId[over].poly : '0,0');
+});
+function endDrag() { $('#ghost').innerHTML = ''; ui.lift = null; }
+boardSvg.addEventListener('pointerup', e => {
+  const d = ui.drag;
+  if (!d || e.pointerId !== d.pid) return;
+  ui.drag = null;
+  endDrag();
+  if (d.moved) {
+    const cell = cellOf(document.elementFromPoint(e.clientX, e.clientY));
+    if (cell != null && cell !== d.from && ui.moves.some(m => m.to === cell)) { tryMove(d.from, cell, true); return; }
+  } else if (d.again) clearSel();
+  renderBoard();
+});
+boardSvg.addEventListener('pointercancel', () => { if (ui.drag) { ui.drag = null; endDrag(); renderBoard(); } });
+
+function tryMove(from, to, dragged) {
+  const cands = ui.moves.filter(m => m.from === from && m.to === to);
+  if (!cands.length) return;
+  if (cands.length > 1) { openPromo(cands, dragged); return; }
+  commitMove(cands[0], dragged);
+}
+function commitMove(m, dragged) {
+  const G = room.game;
+  if (dragged) ui.noAnim = G.ply + 1;
+  clearSel();
+  const a = { type: 'move', from: m.from, to: m.to, promo: m.promo || null, ply: G.ply };
+  if (role === 'client') {
+    if (!net.host || !net.host.open) { toast('Not connected to the host', true); render(); return; }
+    room.game = G.rt ? applyRealtime(G, m, hostNow()) : applyMove(G, m); // optimistic; the host's broadcast is authoritative
+    render();
+    net.host.send({ t: 'act', a });
+  } else handleAction(myId, a);
+}
+function openPromo(cands, dragged) {
+  const p = room.game.board[cands[0].from].p, el = $('#promo');
+  ui.promo = { cands, dragged, ply: room.game.ply };
+  el.innerHTML = `<div class="box">${['Q', 'R', 'B', 'N'].map(t =>
+    `<button data-promo="${t}" title="${{ Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight' }[t]}"><svg viewBox="0 0 45 45"><use href="#p${t}" class="s${p}"/></svg></button>`).join('')}</div>`;
+  el.hidden = false;
+}
+function closePromo() { ui.promo = null; $('#promo').hidden = true; }
+$('#promo').addEventListener('click', e => {
+  const b = e.target.closest('[data-promo]'), pr = ui.promo;
+  closePromo();
+  if (b && pr) { const m = pr.cands.find(x => x.promo === b.dataset.promo); if (m) { commitMove(m, pr.dragged); return; } }
+  clearSel();
+  render();
+});
+
+/* =====================================================================
+   Sound
+   ===================================================================== */
+let actx = null;
+function unlockAudio() {
+  if (!ui.sound) return;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch {}
+}
+function playSound(kind) {
+  if (!ui.sound || !actx || actx.state !== 'running') return;
+  const t = actx.currentTime;
+  const tone = (freq, at, dur, vol, type = 'triangle') => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t + at);
+    g.gain.setValueAtTime(0.0001, t + at);
+    g.gain.exponentialRampToValueAtTime(vol, t + at + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + at + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(t + at);
+    o.stop(t + at + dur + 0.03);
+  };
+  if (kind === 'move') { tone(430, 0, 0.07, 0.22); tone(215, 0, 0.06, 0.12, 'sine'); }
+  else if (kind === 'capture') { tone(330, 0, 0.09, 0.26); tone(165, 0.035, 0.12, 0.2); }
+  else if (kind === 'check') { tone(660, 0, 0.11, 0.16, 'sine'); tone(880, 0.1, 0.16, 0.16, 'sine'); }
+  else if (kind === 'end') [523, 659, 784].forEach((fq, i) => tone(fq, i * 0.13, 0.32, 0.15, 'sine'));
+}
+function soundFor(G, prevLen) {
+  if (G.over) return 'end';
+  const fresh = G.hist.slice(prevLen);
+  if (fresh.some(h => h.ev === 'mate' || h.ev === 'resign' || h.ev === 'forfeit' || h.ev === 'king')) return 'end';
+  const mv = fresh.filter(h => h.san).pop();
+  if (!mv) return null;
+  if (/[+#]/.test(mv.san)) return 'check';
+  return mv.san.includes('x') ? 'capture' : 'move';
+}
+
+/* =====================================================================
+   Rendering: tags, side panel, banner
+   ===================================================================== */
+function render() {
+  $('#connecting').hidden = !(role === 'client' && !room);
+  if (!room) return;
+  const G = room.game;
+  if (ui.sel != null && !ui.drag) { if (shownGame().board[ui.sel]) select(ui.sel); else clearSel(); }
+  if (ui.promo && (!G || G.over || G.ply !== ui.promo.ply)) closePromo();
+  renderTags();
+  renderBoard();
+  renderRoomCard();
+  renderPlayCard();
+  renderMaterial();
+  renderMoves();
+  renderChat();
+  renderBanner();
+  fitBoard();
+  const ply = G ? G.ply : null;
+  if (G && ui.lastPly != null && ply > ui.lastPly) {
+    if (G.last && ui.noAnim !== ply) animateLast(G);
+    const k = soundFor(G, ui.lastHist);
+    if (k) playSound(k);
+  }
+  if (ui.noAnim != null && ply >= ui.noAnim) ui.noAnim = null;
+  ui.lastPly = ply;
+  ui.lastHist = G ? G.hist.length : 0;
+}
+
+function renderTags() {
+  const G = shownGame(), b = viewBottom(), live = !!room.game, n = G.alive.length;
+  const chk = live ? checkedKings(G).map(k => G.board[k].p) : [];
+  const pts = live ? material(G) : null;
+  const tag = i => {
+    const owner = room.seats[i], m = owner && room.members[owner];
+    const name = role === 'local' ? COLORS[i] : m ? m.name : live ? COLORS[i] : 'Empty seat';
+    const cls = ['tag', live && !G.over && !G.rt && G.turn === i ? 'turn' : '', live && !G.alive[i] ? 'out' : ''].join(' ');
+    let extra = '';
+    if (role !== 'local' && owner === myId) extra += '<span class="badge you">you</span>';
+    if (role !== 'local' && m && !m.online) extra += '<span class="badge off">offline</span>';
+    if (live && G.alive[i] && chk.includes(i) && !G.over) extra += '<span class="badge chk">check</span>';
+    if (live && G.over && G.result.winner === i) extra += '<span class="badge win">winner</span>';
+    if (live && G.alive[i]) extra += `<span class="mat" title="Material: ${pts[i]} points">${pts[i]}</span>`;
+    return `<div class="${cls}" title="${COLORS[i]}"><span class="dot s${i}"></span><span class="nm">${esc(name)}</span>${extra}</div>`;
+  };
+  // The viewer's half is at the bottom. The others go clockwise from there: up the
+  // left side, over the top and down the right, so they read left to right.
+  let top = '';
+  for (let k = 1; k < n; k++) top += tag((b + k) % n);
+  $('#tagsTop').innerHTML = top;
+  $('#tagsTop').classList.toggle('many', n !== 3);
+  $('#tagsTop').classList.toggle('crowd', n > 6);
+  $('#tagsBottom').innerHTML = tag(b);
+}
+
+function renderRoomCard() {
+  let h;
+  if (role === 'local') {
+    h = `<div class="room-head"><div><div class="eyebrow">Pass &amp; play</div><div class="room-title">Local game</div></div>
+      <button class="btn small" data-act="leave">Exit</button></div>`;
+  } else {
+    const online = Object.values(room.members).filter(m => m.online).length;
+    const [cls, txt] = role === 'host'
+      ? net.open ? ['ok', `You're hosting · ${online} online`] : ['warn', 'Connecting to the signaling server…']
+      : net.host ? ['ok', `Connected · ${online} online`] : ['warn', 'Lost the host. Reconnecting…'];
+    h = `<div class="room-head"><div><div class="eyebrow">Room code</div><div class="code">${esc(room.code)}</div></div>
+      <div class="row"><button class="btn small" data-act="copy">Copy invite</button><button class="btn small" data-act="leave">Leave</button></div></div>
+      <div class="net"><span class="pulse ${cls}"></span>${txt}</div>`;
+    if (role === 'host' && !/^https?:/.test(location.protocol) && !room.game)
+      h += `<p class="note">You opened this page as a local file, so friends need their own copy of it. They open the file and enter the code. Host the file on any static site to get a shareable link.</p>`;
+  }
+  $('#roomCard').innerHTML = h;
+}
+
+function renderPlayCard() {
+  const G = room.game, isHost = room.hostId === myId;
+  let h = '';
+  if (!G) {
+    const n = room.seats.length;
+    const o = optsOf(room);
+    h += `<div class="card-h"><h3>Lobby</h3><span class="sub">${n}-player game</span></div>`;
+    if (isHost) {
+      h += `<div class="count-row"><span class="seat-color">Players</span><select class="input count-select" data-count="size" aria-label="Number of players">
+        <option value="0"${room.size ? '' : ' selected'}>Auto: everyone here</option>${countOptions(room.size || 0)}</select></div>`;
+      h += `<div class="count-row" style="margin-top:8px"><span class="seat-color">Rules</span>${optBoxes(o)}</div>`;
+    } else if (modeNames(o).length) h += `<div class="mode-badges">${modeNames(o).map(t => `<span class="badge mode">${t}</span>`).join('')}</div>`;
+    h += '<div class="seats">';
+    for (let i = 0; i < n; i++) {
+      const owner = room.seats[i], m = owner && room.members[owner], mine = owner === myId;
+      const who = owner
+        ? `${esc(m ? m.name : '?')}${mine ? ' <span class="badge you">you</span>' : ''}${m && !m.online ? ' <span class="badge off">offline</span>' : ''}`
+        : '<span class="muted">Empty</span>';
+      const btn = !owner ? `<button class="btn small" data-act="sit" data-seat="${i}">Sit here</button>` : mine ? '<button class="btn small" data-act="stand">Stand up</button>' : '';
+      h += `<div class="seat"><span class="dot s${i}"></span><div class="seat-main"><div class="seat-color">${COLORS[i]}</div><div class="seat-name">${who}</div></div>${btn}</div>`;
+    }
+    h += '</div>';
+    const watching = Object.entries(room.members).filter(([id, m]) => m.online && !room.seats.includes(id)).map(([, m]) => esc(m.name));
+    if (watching.length) h += `<p class="sub" style="margin-top:8px">Watching: ${watching.join(', ')}</p>`;
+    if (!room.seats.includes(myId)) h += room.seats.includes(null) || (!room.size && n < MAX_PLAYERS)
+      ? '<div class="btn-row"><button class="btn small" data-act="sit">Join the game</button></div>'
+      : `<p class="sub" style="margin-top:8px">All ${MAX_PLAYERS} seats are taken, so you're watching.</p>`;
+    if (isHost) {
+      const empty = room.seats.filter(s => !s).length;
+      h += `<div class="btn-row"><button class="btn primary wide" data-act="start">Start game</button></div>`;
+      if (empty) h += `<p class="sub" style="margin-top:8px">${empty === n ? "Nobody is seated, so you'll play every colour." : `You'll also play the empty seat${empty > 1 ? 's' : ''}.`}</p>`;
+    } else h += `<p class="sub" style="margin-top:8px">The board grows as more people join, up to ${MAX_PLAYERS}. The host starts the game.</p>`;
+  } else {
+    const s = statusInfo();
+    h += `<div class="status ${s.cls || ''}">${esc(s.title)}</div>${s.sub ? `<div class="status-sub ${s.subCls || ''}">${esc(s.sub)}</div>` : ''}`;
+    const modes = modeNames(G);
+    if (modes.length) h += `<div class="mode-badges">${modes.map(t => `<span class="badge mode">${t}</span>`).join('')}</div>`;
+    h += '<div class="btn-row">';
+    if (!G.over && resignSeat() != null) h += `<button class="btn small danger" data-act="resign">Resign</button>`;
+    if (role === 'local') h += `<button class="btn small" data-act="undo" ${ui.undo.length ? '' : 'disabled'}>Undo</button>`;
+    if (isHost) h += `<button class="btn small${G.over ? ' primary' : ''}" data-act="rematch">${G.over ? 'Rematch' : 'Restart'}</button>`;
+    if (role === 'host') h += `<button class="btn small" data-act="lobby">Back to lobby</button>`;
+    h += '</div>';
+    if (role === 'host' && !G.over) for (let i = 0; i < G.alive.length; i++) {
+      const owner = room.seats[i], m = owner && room.members[owner];
+      if (G.alive[i] && owner !== myId && m && !m.online)
+        h += `<div class="offline-row"><span>${esc(m.name)} (${COLORS[i]}) is offline</span><button class="btn small" data-act="forfeit" data-seat="${i}">Forfeit them</button></div>`;
+    }
+  }
+  if (role === 'local') h += `<div class="count-row" style="margin-top:14px"><span class="seat-color">Players</span>${countSeg(G.alive.length)}</div>
+    <div class="count-row" style="margin-top:8px"><span class="seat-color">Rules</span>${optBoxes(optsOf(room))}</div>`;
+  h += `<div class="tools">
+    <button class="tool" data-act="rotate" title="Rotate the board">Rotate board</button>
+    <button class="tool ${ui.coords ? 'on' : ''}" data-act="coords">Coordinates</button>
+    <button class="tool ${ui.sound ? 'on' : ''}" data-act="sound">Sound</button>
+    ${role === 'local' ? `<button class="tool ${ui.autoRotate ? 'on' : ''}" data-act="autorotate" title="Turn the board to face whoever is moving">Auto-rotate</button>` : ''}
+  </div>`;
+  $('#playCard').innerHTML = h;
+}
+
+// How many players, for pass & play: on the home page it picks the count for the
+// next local game, and in a local game it starts a new one with that many.
+// Online rooms don't have one; they size themselves to whoever is in the lobby.
+function countOptions(n) {
+  let h = '';
+  for (let k = MIN_PLAYERS; k <= MAX_PLAYERS; k++) h += `<option value="${k}"${k === n ? ' selected' : ''}>${k}</option>`;
+  return h;
+}
+const optBoxes = o => `<div class="opts">
+  <label class="opt"><input type="checkbox" data-opt="rt"${o.rt ? ' checked' : ''}> Real time</label>
+  <label class="opt"><input type="checkbox" data-opt="ice"${o.ice ? ' checked' : ''}> Ice</label></div>`;
+const countSeg = n => `<select class="input count-select" data-count="room" aria-label="Number of players">${countOptions(n)}</select>`;
+
+function renderMaterial() {
+  const G = room.game, card = $('#matCard');
+  card.hidden = !G;
+  if (!G) return;
+  const pts = material(G), caps = pts.map(() => []), order = 'QRBNP';
+  for (const h of G.hist) if (h.cap) caps[h.p].push(h);
+  const best = Math.max(...pts.filter((_, i) => G.alive[i]));
+  let html = '';
+  pts.forEach((v, i) => {
+    const who = role !== 'local' ? memberName(room.seats[i]) : null;
+    const taken = caps[i].sort((x, y) => order.indexOf(x.cap) - order.indexOf(y.cap))
+      .map(c => `<svg viewBox="0 0 45 45" aria-hidden="true"><use href="#p${c.cap}" class="s${c.cp}"/></svg>`).join('');
+    const lead = G.alive[i] && v === best && pts.filter((w, j) => G.alive[j] && w === best).length === 1; // one clear leader only
+    html += `<div class="mat-row${G.alive[i] ? '' : ' out'}"><span class="dot s${i}"></span>
+      <span class="mat-name">${COLORS[i]}${who ? ` <span class="muted">${esc(who)}</span>` : ''}</span>
+      <span class="mat-pts">${G.alive[i] ? v + (lead ? '<small>lead</small>' : '') : '<small>out</small>'}</span>
+      ${taken ? `<div class="mat-caps" title="Pieces taken">${taken}</div>` : ''}</div>`;
+  });
+  $('#matRows').innerHTML = html;
+}
+
+function statusInfo() {
+  const G = room.game;
+  if (G.over) {
+    const r = G.result;
+    if (r.winner == null) return { title: 'Draw', sub: REASON[r.reason] || r.reason };
+    const nm = role !== 'local' ? memberName(room.seats[r.winner]) : null;
+    const you = role !== 'local' && room.seats[r.winner] === myId && mySeats().length === 1;
+    return { title: you ? 'You win!' : `${COLORS[r.winner]} wins`, cls: 'win', sub: [nm && !you ? nm : null, 'Last king standing'].filter(Boolean).join(' · ') };
+  }
+  if (G.rt) {
+    const playing = role === 'local' || mySeats().some(i => G.alive[i]);
+    return { title: role === 'local' ? 'Real time' : playing ? 'Go! No turns' : 'Watching', sub: 'Move any piece that isn\'t resting. Take a king to knock that player out.' };
+  }
+  const p = G.turn, mine = room.seats[p] === myId, many = mySeats().length > 1, chk = inCheck(G, p);
+  const title = mine && role !== 'local' ? (many ? `Your move (${COLORS[p]})` : 'Your move') : `${COLORS[p]} to move`;
+  let sub = '';
+  if (chk) sub = mine && role !== 'local' ? "You're in check!" : 'Check!';
+  else if (!mine && role !== 'local') sub = `Waiting for ${memberName(room.seats[p]) || COLORS[p]}…`;
+  return { title, sub, subCls: chk ? 'chk' : '' };
+}
+function resignSeat() {
+  const G = room.game;
+  if (!G || G.over) return null;
+  if (room.seats[G.turn] === myId && G.alive[G.turn]) return G.turn;
+  if (role === 'local') return null;
+  const s = mySeats().find(i => G.alive[i]);
+  return s == null ? null : s;
+}
+
+function evText(h) {
+  const c = COLORS[h.p];
+  if (h.ev === 'mate') return `${c} is checkmated${h.by && h.by.length ? ' by ' + h.by.map(q => COLORS[q]).join(' & ') : ''}`;
+  if (h.ev === 'resign') return `${c} resigned`;
+  if (h.ev === 'forfeit') return `${c} forfeited`;
+  if (h.ev === 'king') return `${c}'s king was taken${h.by && h.by.length ? ' by ' + h.by.map(q => COLORS[q]).join(' & ') : ''}`;
+  if (h.ev === 'pass') return `${c} has no legal moves and passes`;
+  return '';
+}
+function renderMoves() {
+  const G = room.game, el = $('#moves');
+  const count = G ? G.hist.filter(h => h.san).length : 0;
+  $('#moveCount').textContent = count ? `${count} move${count === 1 ? '' : 's'}` : '';
+  if (!G || !G.hist.length) { el.innerHTML = `<span class="sub">${G ? 'No moves yet.' : 'The game hasn\'t started.'}</span>`; return; }
+  let html = '', num = 0, prev = Infinity, lastIdx = -1;
+  G.hist.forEach((h, i) => { if (h.san) lastIdx = i; });
+  G.hist.forEach((h, i) => {
+    if (h.ev) { html += `<div class="ev">${esc(evText(h))}</div>`; return; }
+    if (h.p <= prev) html += `<span class="mvn">${++num}.</span>`;
+    prev = h.p;
+    html += `<span class="mv s${h.p}${i === lastIdx ? ' cur' : ''}"><i class="d"></i>${esc(h.san)}</span>`;
+  });
+  el.innerHTML = html;
+  el.scrollTop = el.scrollHeight;
+}
+function renderChat() {
+  $('#chatCard').hidden = role === 'local';
+  if (role === 'local') return;
+  const last = room.chat[room.chat.length - 1], key = room.chat.length + ':' + (last ? last.at : 0);
+  if (key === ui.chatKey) return;
+  ui.chatKey = key;
+  const log = $('#chatLog');
+  log.innerHTML = room.chat.length
+    ? room.chat.map(m => (m.from === 'sys' ? `<div class="sys">${esc(m.text)}</div>` : `<div class="msg"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`)).join('')
+    : '<div class="sys">No messages yet.</div>';
+  log.scrollTop = log.scrollHeight;
+}
+function renderBanner() {
+  const G = room.game, el = $('#banner');
+  if (!G || !G.over || ui.bannerClosed === G.gid) { el.hidden = true; return; }
+  const s = statusInfo(), isHost = room.hostId === myId;
+  el.innerHTML = `<div class="eyebrow">Game over</div><div class="big">${esc(s.title)}</div><div class="sub">${esc(s.sub || '')}</div>
+    <div class="row">${isHost ? '<button class="btn primary" data-act="rematch">Rematch</button>' : ''}<button class="btn" data-act="close-banner">${isHost ? 'Close' : 'View board'}</button></div>
+    ${!isHost ? '<p class="sub" style="margin-top:10px">The host can start a rematch.</p>' : ''}`;
+  el.hidden = false;
+}
+
+/* =====================================================================
+   Room logic (runs on the host, or locally for pass & play)
+   ===================================================================== */
+function handleAction(from, a) {
+  if (!room || !a || typeof a !== 'object') return;
+  const isHost = from === room.hostId, G = room.game;
+  switch (a.type) {
+    case 'sit': { // a seat number to take that seat, or none to take any free one
+      const s = Number.isInteger(a.seat) ? a.seat : -1;
+      if (G || s >= room.seats.length || (s >= 0 && room.seats[s])) return;
+      room.watch = Object.assign({}, room.watch);
+      delete room.watch[from];
+      if (s >= 0) {
+        room.seats = room.seats.map(x => (x === from ? null : x));
+        room.seats[s] = from;
+      }
+      fitSeats();
+      break;
+    }
+    case 'stand':
+      if (G) return;
+      room.seats = room.seats.map(x => (x === from ? null : x));
+      room.watch = Object.assign({}, room.watch, { [from]: true });
+      fitSeats();
+      break;
+    case 'start':
+      if (!isHost || G) return;
+      hostTakesEmptySeats();
+      room.game = newGame(room.seats.length, optsOf(room));
+      break;
+    case 'size': // the host fixes the number of players, or 0 for everyone here
+      if (!isHost || G || role === 'local') return;
+      room.size = a.size ? clampN(a.size) : 0;
+      fitSeats();
+      break;
+    case 'opts': {
+      if (!isHost) return;
+      if (role !== 'local' && G) return;
+      room.opts = { rt: !!a.rt, ice: !!a.ice };
+      homeOpts = Object.assign({}, room.opts);
+      store.set('chess3p.opts', homeOpts);
+      if (role === 'local') { room.game = newGame(room.seats.length, room.opts); ui.undo = []; }
+      break;
+    }
+    case 'players': {
+      const n = clampN(a.n);
+      if (!isHost) return;
+      if (role !== 'local') return; // online rooms size themselves
+      room.seats = Array(n).fill(myId);
+      room.game = newGame(n, optsOf(room));
+      ui.undo = [];
+      homeN = n;
+      store.set('chess3p.players', n);
+      break;
+    }
+    case 'move': {
+      if (!G || G.over) return resync(from);
+      if (G.rt) { // no turns: any of your pieces that has finished resting
+        const pc = G.board[a.from], now = Date.now();
+        if (!pc || room.seats[pc.p] !== from || (pc.r || 0) > now) return resync(from);
+        const m = legalMoves(G, pc.p).find(x => x.from === a.from && x.to === a.to && (x.promo || null) === (a.promo || null));
+        if (!m) return resync(from);
+        if (role === 'local') ui.undo.push(G);
+        room.game = applyRealtime(G, m, now);
+        break;
+      }
+      if (a.ply !== G.ply || room.seats[G.turn] !== from) return resync(from);
+      const m = legalMoves(G, G.turn).find(x => x.from === a.from && x.to === a.to && (x.promo || null) === (a.promo || null));
+      if (!m) return resync(from);
+      if (role === 'local') ui.undo.push(G);
+      room.game = applyMove(G, m);
+      break;
+    }
+    case 'resign': {
+      const s = a.seat | 0;
+      if (!G || G.over || room.seats[s] !== from || !G.alive[s]) return;
+      if (role === 'local') ui.undo.push(G);
+      room.game = applyResign(G, s);
+      break;
+    }
+    case 'forfeit': {
+      const s = a.seat | 0, m = room.members[room.seats[s]];
+      if (!isHost || !G || G.over || !G.alive[s] || !m || m.online) return;
+      room.game = applyResign(G, s, 'forfeit');
+      break;
+    }
+    case 'rematch':
+      if (!isHost || !G) return;
+      if (role !== 'local') {
+        // Whoever is here now plays: anyone who joined during the game gets a
+        // seat and anyone who left loses theirs. Then the colours move round one.
+        hostLeavesEmptySeats();
+        fitSeats();
+        room.seats.unshift(room.seats.pop());
+        hostTakesEmptySeats();
+      }
+      room.game = newGame(room.seats.length, optsOf(room));
+      ui.undo = [];
+      break;
+    case 'lobby':
+      if (!isHost || role === 'local') return;
+      hostLeavesEmptySeats();
+      room.game = null;
+      fitSeats();
+      break;
+    case 'undo':
+      if (role !== 'local' || !ui.undo.length) return;
+      room.game = ui.undo.pop();
+      break;
+    case 'chat': {
+      const text = String(a.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
+      if (!text || role === 'local') return;
+      room.chat = room.chat.concat({ from, name: memberName(from) || '?', text, at: Date.now() }).slice(-100);
+      break;
+    }
+    default: return;
+  }
+  commit();
+}
+/* Online rooms size themselves. In the lobby everyone who is here gets a seat
+   and the board has one half per player: two to MAX_PLAYERS. Anyone who stood
+   up to watch is left out, and anyone past the last seat waits for one to come free. A host
+   on their own still gets a two-player board, and plays the empty seat.
+   People keep their colour while the count changes round them, except when a
+   seat in the middle empties and the board shrinks, which closes the gap. */
+function fitSeats() {
+  if (role !== 'host') return;
+  const watch = room.watch || {}, before = room.seats.length;
+  const here = Object.keys(room.members).filter(id => room.members[id].online && !watch[id]);
+  const seats = room.seats.map(id => (id && here.includes(id) ? id : null));
+  // A number the host fixed, or one seat for everyone here.
+  const want = room.size || clampN(here.length);
+  for (let i = seats.length - 1; i >= 0 && seats.length > want; i--) if (!seats[i]) seats.splice(i, 1);
+  seats.length = Math.min(seats.length, want); // past a fixed number, the latest arrivals watch
+  while (seats.length < want) seats.push(null);
+  for (const id of here) {
+    if (seats.includes(id)) continue;
+    const i = seats.indexOf(null);
+    if (i < 0) break;
+    seats[i] = id;
+  }
+  room.seats = seats;
+  if (seats.length !== before) sysChat(`Now a ${seats.length}-player game`);
+}
+// The host plays any seat nobody took, and gives them back when the game ends.
+function hostTakesEmptySeats() {
+  room.auto = [];
+  room.seats = room.seats.map((x, i) => { if (x) return x; room.auto.push(i); return room.hostId; });
+}
+function hostLeavesEmptySeats() {
+  for (const i of room.auto || []) if (room.seats[i] === room.hostId) room.seats[i] = null;
+  room.auto = [];
+}
+function sysChat(text) { room.chat = room.chat.concat({ from: 'sys', text, at: Date.now() }).slice(-100); }
+function commit() {
+  room.v = (room.v || 0) + 1;
+  persist();
+  if (role === 'host') broadcast();
+  render();
+}
+function persist() {
+  if (role === 'local' || role === 'host') store.set(SESSION, { role, room }, true);
+  else if (role === 'client') store.set(SESSION, { role, code: net.code }, true);
+}
+function dispatch(a) {
+  if (role === 'client') {
+    if (net.host && net.host.open) net.host.send({ t: 'act', a });
+    else toast('Not connected to the host', true);
+  } else handleAction(myId, a);
+}
+
+/* =====================================================================
+   Networking (PeerJS / WebRTC). Star topology: the host relays everything.
+   ===================================================================== */
+const PREFIX = 'chess3p-v4-';
+const net = { peer: null, conns: new Map(), host: null, pending: null, code: null, open: false, everConnected: false, tries: 0, retry: null, beat: null, lastHost: 0 };
+const genCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join('');
+function netErr(err) {
+  const t = err && err.type;
+  if (t === 'browser-incompatible') return "This browser doesn't support WebRTC.";
+  if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(t)) return "Can't reach the PeerJS signaling server. Check your connection.";
+  if (t === 'webrtc') return 'The direct connection failed. A strict firewall or VPN may be blocking it.';
+  return (err && err.message) || 'Connection error';
+}
+function peerReady() {
+  if (window.Peer) return true;
+  toast('Online play needs PeerJS, which failed to load. Check your internet connection.', true);
+  return false;
+}
+function teardownNet() {
+  clearInterval(net.beat);
+  clearTimeout(net.retry);
+  try { if (net.peer) net.peer.destroy(); } catch {}
+  Object.assign(net, { peer: null, conns: new Map(), host: null, pending: null, code: null, open: false, everConnected: false, tries: 0, retry: null, beat: null });
+}
+function keepAlive(peer) {
+  peer.on('disconnected', () => {
+    if (net.peer !== peer) return;
+    net.open = false;
+    if (room) render();
+    setTimeout(() => { if (net.peer === peer && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch {} }, 1500);
+  });
+}
+
+// ---- host ----
+function startHost(resume) {
+  if (!peerReady()) return;
+  teardownNet();
+  role = 'host';
+  if (resume) {
+    room = resume;
+    for (const id in room.members) room.members[id].online = id === myId;
+    if (!room.game) fitSeats();
+  } else {
+    room = { code: genCode(), hostId: myId, seats: [myId, null, null], members: { [myId]: { name: myName, online: true } }, game: null, chat: [], auto: [], watch: {}, size: 0, opts: Object.assign({}, homeOpts), v: 0 };
+    fitSeats(); // on your own that's a two-player board, which grows as people join
+  }
+  enterRoom();
+  commit();
+  openHostPeer(!!resume, 0);
+  net.beat = setInterval(hostBeat, 4000);
+}
+function openHostPeer(resuming, attempt) {
+  const peer = new Peer(PREFIX + room.code, { debug: 1 });
+  net.peer = peer;
+  peer.on('open', () => { if (net.peer === peer) { net.open = true; render(); } });
+  peer.on('connection', conn => { if (net.peer === peer) acceptConn(conn); });
+  keepAlive(peer);
+  peer.on('error', err => {
+    if (net.peer !== peer) return;
+    if (err.type === 'unavailable-id') {
+      peer.destroy();
+      // after a reload the server may still hold our old id for a few seconds
+      if (resuming && attempt < 20) { net.retry = setTimeout(() => openHostPeer(true, attempt + 1), 2000); return; }
+      if (!resuming) { room.code = genCode(); persist(); render(); openHostPeer(false, 0); return; }
+      toast("Couldn't reclaim the room code. Start a new room.", true);
+      return;
+    }
+    if (err.type === 'peer-unavailable') return;
+    toast(netErr(err), true);
+  });
+}
+function acceptConn(conn) {
+  let cid = null;
+  conn.on('data', msg => {
+    if (!msg || typeof msg !== 'object' || role !== 'host') return;
+    if (msg.t === 'hello') {
+      cid = String(msg.id || '').slice(0, 32);
+      if (!cid || cid === myId) { conn.close(); return; }
+      const prev = net.conns.get(cid);
+      if (prev && prev.conn !== conn) try { prev.conn.close(); } catch {}
+      net.conns.set(cid, { conn, seen: Date.now() });
+      const known = !!room.members[cid], name = cleanName(msg.name) || 'Guest';
+      room.members[cid] = { name, online: true };
+      sysChat(known ? `${name} reconnected` : `${name} joined`);
+      if (!known) toast(`${name} joined`);
+      if (!room.game) fitSeats();
+      commit();
+      return;
+    }
+    const rec = cid && net.conns.get(cid);
+    if (!rec || rec.conn !== conn) return;
+    rec.seen = Date.now();
+    if (msg.t === 'act') handleAction(cid, msg.a);
+  });
+  const drop = () => {
+    const rec = cid && net.conns.get(cid);
+    if (!rec || rec.conn !== conn) return;
+    net.conns.delete(cid);
+    if (room && room.members[cid]) {
+      room.members[cid].online = false;
+      sysChat(`${room.members[cid].name} left`);
+      if (!room.game) fitSeats();
+      commit();
+    }
+  };
+  conn.on('close', drop);
+  conn.on('error', drop);
+}
+function hostBeat() {
+  const now = Date.now();
+  let changed = false;
+  for (const [cid, rec] of net.conns) {
+    if (now - rec.seen > 15000) {
+      net.conns.delete(cid);
+      try { rec.conn.close(); } catch {}
+      if (room.members[cid]) { room.members[cid].online = false; sysChat(`${room.members[cid].name} lost connection`); changed = true; }
+    } else if (rec.conn.open) try { rec.conn.send({ t: 'ping' }); } catch {}
+  }
+  if (changed) { if (!room.game) fitSeats(); commit(); }
+}
+const publicRoom = () => Object.assign({}, room, { now: Date.now(), game: room.game && Object.assign({}, room.game, { reps: undefined }) });
+function broadcast() {
+  const msg = { t: 'room', room: publicRoom() };
+  for (const { conn } of net.conns.values()) if (conn.open) try { conn.send(msg); } catch {}
+}
+function resync(cid) {
+  if (cid === myId) { render(); return; }
+  const rec = net.conns.get(cid);
+  if (rec && rec.conn.open) try { rec.conn.send({ t: 'room', room: publicRoom() }); } catch {}
+}
+
+// ---- client ----
+function startJoin(code) {
+  if (!peerReady()) return;
+  teardownNet();
+  role = 'client';
+  room = null;
+  net.code = code;
+  persist();
+  $('#connTitle').textContent = `Joining room ${code}…`;
+  $('#connSub').textContent = 'Finding the host. This usually takes a few seconds.';
+  render();
+  const peer = new Peer({ debug: 1 });
+  net.peer = peer;
+  peer.on('open', () => { if (net.peer === peer) connectHost(); });
+  keepAlive(peer);
+  peer.on('error', err => {
+    if (net.peer !== peer) return;
+    if (err.type === 'peer-unavailable') { dropPending(); scheduleRetry(); return; }
+    if (!net.everConnected && ['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(err.type)) { fail(netErr(err)); return; }
+    if (net.everConnected) return; // transient; the watchdog handles reconnection
+    toast(netErr(err), true);
+  });
+  net.beat = setInterval(() => {
+    if (net.host && Date.now() - net.lastHost > 13000) {
+      const c = net.host;
+      net.host = null;
+      try { c.close(); } catch {}
+      render();
+      scheduleRetry();
+    }
+  }, 3000);
+}
+function connectHost() {
+  if (role !== 'client' || !net.peer || net.peer.destroyed) return;
+  if (net.peer.disconnected) { try { net.peer.reconnect(); } catch {} scheduleRetry(); return; }
+  const conn = net.peer.connect(PREFIX + net.code, { reliable: true, serialization: 'json' });
+  net.pending = conn;
+  const timer = setTimeout(() => {
+    if (net.pending !== conn) return;
+    net.pending = null;
+    try { conn.close(); } catch {}
+    scheduleRetry();
+  }, 12000);
+  conn.on('open', () => {
+    clearTimeout(timer);
+    if (net.pending !== conn) { try { conn.close(); } catch {} return; }
+    net.pending = null;
+    net.host = conn;
+    net.everConnected = true;
+    net.tries = 0;
+    net.lastHost = Date.now();
+    conn.send({ t: 'hello', id: myId, name: myName });
+    render();
+  });
+  conn.on('data', msg => {
+    if (conn !== net.host || !msg || typeof msg !== 'object') return;
+    net.lastHost = Date.now();
+    if (msg.t === 'ping') { try { conn.send({ t: 'pong' }); } catch {} }
+    else if (msg.t === 'room') {
+      const first = !room;
+      room = msg.room;
+      net.skew = room.now ? Date.now() - room.now : 0;
+      if (first) enterRoom();
+      render();
+    } else if (msg.t === 'bye') { toast('The host closed the room'); leave(); }
+  });
+  conn.on('close', () => {
+    clearTimeout(timer);
+    if (conn === net.host) { net.host = null; render(); scheduleRetry(); }
+    else if (conn === net.pending) { net.pending = null; scheduleRetry(); }
+  });
+  conn.on('error', () => {});
+}
+function dropPending() { if (net.pending) { const c = net.pending; net.pending = null; try { c.close(); } catch {} } }
+function scheduleRetry() {
+  if (role !== 'client' || net.retry || net.host) return;
+  net.tries++;
+  if (!net.everConnected && net.tries > 3) { fail(`Couldn't find room ${net.code}. Check the code, and make sure the host still has the page open.`); return; }
+  if (!room) $('#connSub').textContent = `Still looking for the host (attempt ${net.tries + 1})…`;
+  render();
+  net.retry = setTimeout(() => { net.retry = null; connectHost(); }, net.everConnected ? 2500 : 1500);
+}
+function fail(msg) { toast(msg, true); leave(); }
+
+/* =====================================================================
+   Screens & controls
+   ===================================================================== */
+function show(screen) {
+  $('#home').hidden = screen !== 'home';
+  $('#roomScreen').hidden = screen !== 'room';
+  if (screen === 'room') requestAnimationFrame(fitBoard);
+}
+function enterRoom() {
+  clearSel();
+  closePromo();
+  ui.view = null;
+  ui.lastPly = null;
+  ui.chatKey = null;
+  ui.bannerClosed = null;
+  show('room');
+}
+function startLocal() {
+  teardownNet();
+  role = 'local';
+  room = { code: null, hostId: myId, seats: Array(homeN).fill(myId), members: { [myId]: { name: myName || 'You', online: true } }, game: newGame(homeN, homeOpts), chat: [], auto: [], opts: Object.assign({}, homeOpts) };
+  ui.undo = [];
+  enterRoom();
+  commit();
+}
+function leave() {
+  if (role === 'host') for (const { conn } of net.conns.values()) try { conn.send({ t: 'bye' }); } catch {}
+  const peer = net.peer;
+  net.peer = null;
+  setTimeout(() => { try { if (peer) peer.destroy(); } catch {} }, 150); // let the goodbye flush
+  teardownNet();
+  role = null;
+  room = null;
+  ui.undo = [];
+  clearSel();
+  closePromo();
+  store.del(SESSION, true);
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  $('#connecting').hidden = true;
+  show('home');
+}
+function ensureName() {
+  if (!myName) { myName = randomName(); $('#nameInput').value = myName; store.set('chess3p.name', myName); }
+}
+async function copyInvite() {
+  const link = /^https?:/.test(location.protocol) ? `${location.origin}${location.pathname}#join=${room.code}` : null;
+  const text = link || room.code;
+  try { await navigator.clipboard.writeText(text); toast(link ? 'Invite link copied' : `Room code ${room.code} copied`); }
+  catch { window.prompt('Copy this and send it to your friends:', text); }
+}
+function toast(msg, err) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (err ? ' err' : '');
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, err ? 5200 : 2600);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act, G = room && room.game;
+  switch (act) {
+    case 'home': if (room) { if (confirm(role === 'host' ? 'Leave? This closes the room for everyone.' : 'Leave this game?')) leave(); } break;
+    case 'rules': $('#rulesDlg').showModal(); break;
+    case 'close-rules': $('#rulesDlg').close(); break;
+    case 'sit': dispatch({ type: 'sit', seat: b.dataset.seat == null ? -1 : +b.dataset.seat }); break;
+    case 'stand': dispatch({ type: 'stand' }); break;
+    case 'start': dispatch({ type: 'start' }); break;
+    case 'resign': {
+      const s = resignSeat();
+      if (s != null && confirm(`Resign as ${COLORS[s]}?`)) dispatch({ type: 'resign', seat: s });
+      break;
+    }
+    case 'forfeit': if (confirm('Knock this player out of the game?')) dispatch({ type: 'forfeit', seat: +b.dataset.seat }); break;
+    case 'rematch': if (G && !G.over && !confirm('Abandon this game and start over?')) break; dispatch({ type: 'rematch' }); break;
+    case 'lobby': if (G && !G.over && !confirm('End this game and go back to the lobby?')) break; dispatch({ type: 'lobby' }); break;
+    case 'undo': dispatch({ type: 'undo' }); break;
+    case 'rotate': ui.view = (viewBottom() + 1) % roomN(); render(); break;
+    case 'coords': ui.coords = !ui.coords; store.set('chess3p.coords', ui.coords); render(); break;
+    case 'sound': ui.sound = !ui.sound; store.set('chess3p.sound', ui.sound); if (ui.sound) unlockAudio(); render(); break;
+    case 'autorotate': ui.autoRotate = !ui.autoRotate; ui.view = null; store.set('chess3p.autorotate', ui.autoRotate); render(); break;
+    case 'copy': copyInvite(); break;
+    case 'leave':
+      if (role === 'host' && !confirm('Leave? This closes the room for everyone.')) break;
+      leave();
+      break;
+    case 'close-banner': if (G) ui.bannerClosed = G.gid; render(); break;
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !room) return;
+  if (ui.promo) { closePromo(); clearSel(); render(); }
+  else if (ui.sel != null) { clearSel(); renderBoard(); }
+});
+$('#chatForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const inp = $('#chatInput'), text = inp.value.trim();
+  if (!text) return;
+  dispatch({ type: 'chat', text });
+  inp.value = '';
+});
+$('#nameInput').addEventListener('input', e => { myName = cleanName(e.target.value); store.set('chess3p.name', myName); });
+$('#hostBtn').addEventListener('click', () => { ensureName(); unlockAudio(); startHost(null); });
+$('#joinForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const code = $('#joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length < 4) { toast('Enter the room code your friend sent you', true); $('#joinCode').focus(); return; }
+  ensureName();
+  unlockAudio();
+  startJoin(code);
+});
+(function morePieceColours() {
+  const hex = ['#f2d43a', '#f07aa8', '#1f9a94', '#8a5a34', '#9a9a9a', '#26387a', '#7d1f33', '#a6d93b', '#3cc6e0', '#d23ad0',
+    '#7c7a2a', '#ff7f66', '#4b3aa8', '#8fe0bf', '#bfa6ee', '#c9a227', '#8cc3f2', '#a3122c', '#cfd4da'];
+  const dark = new Set([9, 11, 12, 18, 23]); // seats whose pieces need light detail lines, like Black's
+  let css = '';
+  hex.forEach((f, i) => {
+    const k = i + 6, d = dark.has(k) ? '#ececec' : '#1d1d1d';
+    css += `.s${k}{--f:${f};--s:#141414;--d:${d};--m:${dark.has(k) ? '#ececec' : 'transparent'}}`;
+  });
+  const st = document.createElement('style');
+  st.textContent = css;
+  document.head.appendChild(st);
+})();
+$('#localBtn').addEventListener('click', () => { ensureName(); unlockAudio(); startLocal(); });
+function renderHomeCount() {
+  $('#countSel').innerHTML = countOptions(homeN);
+  drawBoard($('#heroBoard'), newGame(homeN), homeN > 2 ? 2 : 0, { coords: true });
+}
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'countSel') {
+    homeN = clampN(+t.value);
+    store.set('chess3p.players', homeN);
+    renderHomeCount();
+  } else if (t.dataset && t.dataset.homeOpt) {
+    homeOpts[t.dataset.homeOpt] = t.checked;
+    store.set('chess3p.opts', homeOpts);
+  } else if (t.dataset && t.dataset.opt && room) {
+    const o = Object.assign(optsOf(room), { [t.dataset.opt]: t.checked }), G = room.game;
+    if (role === 'local' && G && G.ply && !G.over && !confirm('Start a new game with these rules? This one will be lost.')) { render(); return; }
+    dispatch({ type: 'opts', rt: o.rt, ice: o.ice });
+  } else if (t.dataset && t.dataset.count === 'size' && room) {
+    dispatch({ type: 'size', size: +t.value });
+  } else if (t.dataset && t.dataset.count === 'room' && room) {
+    const n = clampN(+t.value), G = room.game;
+    if (n === roomN()) return;
+    if (G && G.ply && !G.over && !confirm(`Start a new ${n}-player game? This one will be lost.`)) { render(); return; }
+    ui.view = null;
+    dispatch({ type: 'players', n });
+  }
+});
+window.addEventListener('resize', fitBoard);
+
+/* ---------- boot ---------- */
+(function boot() {
+  $('#nameInput').value = myName;
+  $('#nameInput').placeholder = 'e.g. ' + randomName();
+  const hash = location.hash;
+  const localN = hash.match(/[#&]local=(\d+)/);
+  if (localN) homeN = clampN(+localN[1]);
+  renderHomeCount();
+  const join = hash.match(/join=([A-Za-z0-9]+)/);
+  if (join) { $('#joinCode').value = join[1].toUpperCase(); $('#joinCard').classList.add('glow'); }
+  document.querySelectorAll('[data-home-opt]').forEach(el => { el.checked = !!homeOpts[el.dataset.homeOpt]; });
+  const sess = store.get(SESSION, null, true);
+  const canResume = sess && (
+    (sess.role === 'local' && sess.room) || (sess.role === 'host' && sess.room && window.Peer) ||
+    (sess.role === 'client' && sess.code && window.Peer && !(join && join[1].toUpperCase() !== sess.code)));
+  const resume = () => {
+    if (sess.role === 'local') { role = 'local'; room = sess.room; enterRoom(); render(); }
+    else if (sess.role === 'host') startHost(sess.room);
+    else startJoin(sess.code);
+  };
+  // A reload, or Back, goes straight back into the game, so a dropped connection
+  // costs nothing. Arriving from a link shows the start screen, with a way back.
+  const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  if (/[#&]local\b/.test(hash)) { history.replaceState(null, '', location.pathname); startLocal(); }
+  else if (canResume && (nav.type === 'reload' || nav.type === 'back_forward')) resume();
+  else {
+    show('home');
+    if (canResume) { $('#resume').hidden = false; $('#resumeBtn').onclick = resume; }
+    if (join) $('#nameInput').focus();
+  }
+})();
+</script>
+</body>
+</html>
