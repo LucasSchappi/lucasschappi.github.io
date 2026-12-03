@@ -1278,8 +1278,8 @@ function renderRoomCard() {
   } else {
     const online = Object.values(room.members).filter(m => m.online).length;
     const [cls, txt] = role === 'host'
-      ? net.open ? ['ok', `You're hosting · ${online} online`] : ['warn', 'Connecting to the signaling server…']
-      : net.host ? ['ok', `Connected · ${online} online`] : ['warn', 'Lost the host. Reconnecting…'];
+      ? hostReachable() ? ['ok', `You're hosting · ${online} online`] : ['warn', 'Connecting…']
+      : net.host ? ['ok', `Connected${net.via === 'relay' ? ' through Idiocy' : ''} · ${online} online`] : ['warn', 'Lost the host. Reconnecting…'];
     h = `<div class="room-head"><div><div class="eyebrow">Room code</div><div class="code">${esc(room.code)}</div></div>
       <div class="row"><button class="btn small" data-act="copy">Copy invite</button><button class="btn small" data-act="leave">Leave</button></div></div>
       <div class="net"><span class="pulse ${cls}"></span>${txt}</div>`;
@@ -1631,10 +1631,16 @@ function dispatch(a) {
 }
 
 /* =====================================================================
-   Networking (PeerJS / WebRTC). Star topology: the host relays everything.
+   Networking. Star topology: the host relays everything.
+   Players connect to the host directly (PeerJS / WebRTC). Some networks block
+   that (school and office wifi, some phone networks, VPNs), so if it fails or
+   is slow, players also try Idiocy's server (the relay), which passes the same
+   messages along. The host is on both all the time, so either way finds it.
    ===================================================================== */
 const PREFIX = 'chess3p-v4-';
-const net = { peer: null, conns: new Map(), host: null, pending: null, code: null, open: false, everConnected: false, tries: 0, retry: null, beat: null, lastHost: 0 };
+const RELAY_URL = 'wss://api.schappistudios.com/relay';
+const RELAY_AFTER = 4000; // how long a player tries directly before also trying the relay
+const net = { peer: null, relay: null, relayRetry: null, conns: new Map(), host: null, via: null, trying: null, code: null, open: false, everConnected: false, tries: 0, retry: null, beat: null, lastHost: 0 };
 const genCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join('');
 function netErr(err) {
   const t = err && err.type;
@@ -1643,16 +1649,92 @@ function netErr(err) {
   if (t === 'webrtc') return 'The direct connection failed. A strict firewall or VPN may be blocking it.';
   return (err && err.message) || 'Connection error';
 }
-function peerReady() {
-  if (window.Peer) return true;
-  toast('Online play needs PeerJS, which failed to load. Check your internet connection.', true);
-  return false;
-}
 function teardownNet() {
   clearInterval(net.beat);
   clearTimeout(net.retry);
+  if (net.trying) endTry(net.trying, null);
+  closeRelay();
+  try { if (net.host) net.host.close(); } catch {}
   try { if (net.peer) net.peer.destroy(); } catch {}
-  Object.assign(net, { peer: null, conns: new Map(), host: null, pending: null, code: null, open: false, everConnected: false, tries: 0, retry: null, beat: null });
+  Object.assign(net, { peer: null, relay: null, relayRetry: null, conns: new Map(), host: null, via: null, trying: null, code: null, open: false, everConnected: false, tries: 0, retry: null, beat: null });
+}
+const hostReachable = () => net.open || !!(net.relay && net.relay.open);
+
+// ---- the relay (Idiocy's server) ----
+// A connection through the relay. It behaves like a PeerJS DataConnection (open, send, close, and
+// 'open' / 'data' / 'close' / 'error' events), so the rest of the code doesn't mind which kind it has.
+class RelayLink {
+  constructor(send, close) { this.open = false; this.closed = false; this.fns = {}; this._send = send; this._close = close; }
+  on(ev, fn) { (this.fns[ev] = this.fns[ev] || []).push(fn); return this; }
+  emit(ev, x) { for (const fn of this.fns[ev] || []) try { fn(x); } catch (e) { console.error(e); } }
+  send(msg) { if (this.open) this._send(msg); }
+  close() { if (!this.closed) { this._close(); this.gone(); } }
+  gone() { // closed from either end; 'close' comes a moment later, as it does with PeerJS
+    if (this.closed) return;
+    this.closed = true;
+    this.open = false;
+    setTimeout(() => this.emit('close'));
+  }
+}
+// Per tab, like myId: tells the relay a reloaded host is the same host, so it gets its room back.
+const relayKey = store.get('chess3p.relayKey', null, true) || (() => {
+  const k = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  store.set('chess3p.relayKey', k, true);
+  return k;
+})();
+function closeRelay() {
+  clearTimeout(net.relayRetry);
+  const r = net.relay;
+  net.relay = null;
+  if (r) try { r.ws.close(); } catch {} // (anything already sent goes first)
+}
+// The host stays on the relay the whole time, so players who can't connect directly can come in that way.
+function openHostRelay(fails = 0) {
+  if (role !== 'host') return;
+  let ws;
+  try { ws = new WebSocket(RELAY_URL); } catch { return; }
+  const r = { ws, links: new Map(), open: false, taken: false };
+  net.relay = r;
+  const out = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  ws.onopen = () => out({ c: 'host', room: PREFIX + room.code, key: relayKey });
+  ws.onmessage = e => {
+    if (net.relay !== r) return;
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    if (m.c === 'hosting') { r.open = true; fails = 0; render(); }
+    else if (m.c === 'taken') r.taken = true;
+    else if (m.c === 'open') {
+      const id = m.id, link = new RelayLink(d => out({ c: 'to', id, d }), () => out({ c: 'kick', id }));
+      link.open = true;
+      r.links.set(id, link);
+      acceptConn(link);
+    } else if (m.c === 'msg') { const l = r.links.get(m.id); if (l) l.emit('data', m.d); }
+    else if (m.c === 'close') { const l = r.links.get(m.id); if (l) { r.links.delete(m.id); l.gone(); } }
+  };
+  ws.onclose = () => {
+    for (const l of r.links.values()) l.gone();
+    r.links.clear();
+    if (net.relay !== r) return;
+    net.relay = null;
+    if (r.open) render();
+    if (r.taken) return; // another host has this code on the relay; direct connections still work
+    net.relayRetry = setTimeout(() => openHostRelay(fails + 1), Math.min(30000, 2000 * 2 ** fails));
+  };
+}
+// A player's connection to the host through the relay.
+function relayJoin(name) {
+  let ws = null;
+  const link = new RelayLink(d => { if (ws.readyState === 1) ws.send(JSON.stringify({ d })); }, () => { try { ws.close(); } catch {} });
+  try { ws = new WebSocket(RELAY_URL); } catch { link.gone(); return link; }
+  ws.onopen = () => ws.send(JSON.stringify({ c: 'join', room: name }));
+  ws.onmessage = e => {
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    if (m.c === 'joined') { if (!link.closed) { link.open = true; link.emit('open'); } }
+    else if ('d' in m) link.emit('data', m.d);
+  };
+  ws.onclose = () => link.gone();
+  return link;
 }
 function keepAlive(peer) {
   peer.on('disconnected', () => {
@@ -1665,7 +1747,6 @@ function keepAlive(peer) {
 
 // ---- host ----
 function startHost(resume) {
-  if (!peerReady()) return;
   teardownNet();
   role = 'host';
   if (resume) {
@@ -1678,7 +1759,8 @@ function startHost(resume) {
   }
   enterRoom();
   commit();
-  openHostPeer(!!resume, 0);
+  if (window.Peer) openHostPeer(!!resume, 0); // (if PeerJS didn't load, the relay still works)
+  openHostRelay();
   net.beat = setInterval(hostBeat, 4000);
 }
 function openHostPeer(resuming, attempt) {
@@ -1693,12 +1775,13 @@ function openHostPeer(resuming, attempt) {
       peer.destroy();
       // after a reload the server may still hold our old id for a few seconds
       if (resuming && attempt < 20) { net.retry = setTimeout(() => openHostPeer(true, attempt + 1), 2000); return; }
-      if (!resuming) { room.code = genCode(); persist(); render(); openHostPeer(false, 0); return; }
-      toast("Couldn't reclaim the room code. Start a new room.", true);
+      if (!resuming) { room.code = genCode(); persist(); render(); openHostPeer(false, 0); closeRelay(); openHostRelay(); return; }
+      if (!(net.relay && net.relay.open)) toast("Couldn't reclaim the room code. Start a new room.", true);
       return;
     }
     if (err.type === 'peer-unavailable') return;
-    toast(netErr(err), true);
+    // Players can still come in through the relay, so only say something if that isn't working either.
+    setTimeout(() => { if (net.peer === peer && !hostReachable()) toast(netErr(err), true); }, 3000);
   });
 }
 function acceptConn(conn) {
@@ -1763,7 +1846,6 @@ function resync(cid) {
 
 // ---- client ----
 function startJoin(code) {
-  if (!peerReady()) return;
   teardownNet();
   role = 'client';
   room = null;
@@ -1772,17 +1854,16 @@ function startJoin(code) {
   $('#connTitle').textContent = `Joining room ${code}…`;
   $('#connSub').textContent = 'Finding the host. This usually takes a few seconds.';
   render();
-  const peer = new Peer({ debug: 1 });
-  net.peer = peer;
-  peer.on('open', () => { if (net.peer === peer) connectHost(); });
-  keepAlive(peer);
-  peer.on('error', err => {
-    if (net.peer !== peer) return;
-    if (err.type === 'peer-unavailable') { dropPending(); scheduleRetry(); return; }
-    if (!net.everConnected && ['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(err.type)) { fail(netErr(err)); return; }
-    if (net.everConnected) return; // transient; the watchdog handles reconnection
-    toast(netErr(err), true);
-  });
+  if (window.Peer) { // (if PeerJS didn't load, the relay still works)
+    const peer = new Peer({ debug: 1 });
+    net.peer = peer;
+    peer.on('open', () => { if (net.peer !== peer) return; if (net.trying) tryDirect(net.trying); else connectHost(); });
+    keepAlive(peer);
+    // Whatever went wrong (the host isn't there directly, PeerJS's server can't be reached, WebRTC is
+    // blocked), the direct way isn't working for this try, so the relay is tried straight away.
+    peer.on('error', () => { if (net.peer === peer && net.trying) lost(net.trying, 'direct'); });
+  }
+  connectHost();
   net.beat = setInterval(() => {
     if (net.host && Date.now() - net.lastHost > 13000) {
       const c = net.host;
@@ -1793,22 +1874,56 @@ function startJoin(code) {
     }
   }, 3000);
 }
+// One go at reaching the host: directly, and through the relay if that fails or is slow.
+// Whichever opens first is kept, and the other is closed.
 function connectHost() {
-  if (role !== 'client' || !net.peer || net.peer.destroyed) return;
-  if (net.peer.disconnected) { try { net.peer.reconnect(); } catch {} scheduleRetry(); return; }
-  const conn = net.peer.connect(PREFIX + net.code, { reliable: true, serialization: 'json' });
-  net.pending = conn;
-  const timer = setTimeout(() => {
-    if (net.pending !== conn) return;
-    net.pending = null;
-    try { conn.close(); } catch {}
-    scheduleRetry();
-  }, 12000);
+  if (role !== 'client' || net.host || net.trying) return;
+  const t = net.trying = { direct: null, relay: null, directDone: false, relayDone: false, timers: [] };
+  t.timers.push(setTimeout(() => giveUp(t), 15000));
+  if (!net.peer || net.peer.destroyed) t.directDone = true;
+  if (t.directDone || net.via === 'relay') tryRelay(t); // (the relay worked last time: no point waiting)
+  else t.timers.push(setTimeout(() => tryRelay(t), RELAY_AFTER));
+  tryDirect(t);
+}
+function tryDirect(t) {
+  if (net.trying !== t || t.direct || t.directDone) return;
+  const peer = net.peer;
+  if (!peer || peer.destroyed) { lost(t, 'direct'); return; }
+  if (peer.disconnected) { try { peer.reconnect(); } catch {} return; } // its 'open' comes back here
+  if (!peer.open) return; // still reaching PeerJS's server; its 'open' comes back here
+  t.direct = peer.connect(PREFIX + net.code, { reliable: true, serialization: 'json' });
+  watchHost(t.direct, t, 'direct');
+}
+function tryRelay(t) {
+  if (net.trying !== t || t.relay || t.relayDone) return;
+  if (!room) $('#connSub').textContent = 'Trying through Idiocy’s server as well…';
+  t.relay = relayJoin(PREFIX + net.code);
+  watchHost(t.relay, t, 'relay');
+}
+// One way didn't work. If it was the direct one, try the relay now; if neither did, try again in a moment.
+function lost(t, via) {
+  if (net.trying !== t || t[via + 'Done']) return;
+  t[via + 'Done'] = true;
+  try { if (t[via]) t[via].close(); } catch {}
+  if (via === 'direct') tryRelay(t);
+  if (t.directDone && t.relayDone) giveUp(t);
+}
+function giveUp(t) {
+  if (net.trying !== t) return;
+  endTry(t, null);
+  scheduleRetry();
+}
+function endTry(t, keep) {
+  t.timers.forEach(clearTimeout);
+  net.trying = null;
+  for (const c of [t.direct, t.relay]) if (c && c !== keep) try { c.close(); } catch {}
+}
+function watchHost(conn, t, via) {
   conn.on('open', () => {
-    clearTimeout(timer);
-    if (net.pending !== conn) { try { conn.close(); } catch {} return; }
-    net.pending = null;
+    if (net.trying !== t || t[via + 'Done']) { try { conn.close(); } catch {} return; }
+    endTry(t, conn);
     net.host = conn;
+    net.via = via;
     net.everConnected = true;
     net.tries = 0;
     net.lastHost = Date.now();
@@ -1828,15 +1943,13 @@ function connectHost() {
     } else if (msg.t === 'bye') { toast('The host closed the room'); leave(); }
   });
   conn.on('close', () => {
-    clearTimeout(timer);
     if (conn === net.host) { net.host = null; render(); scheduleRetry(); }
-    else if (conn === net.pending) { net.pending = null; scheduleRetry(); }
+    else lost(t, via);
   });
-  conn.on('error', () => {});
+  conn.on('error', () => { if (conn !== net.host) lost(t, via); });
 }
-function dropPending() { if (net.pending) { const c = net.pending; net.pending = null; try { c.close(); } catch {} } }
 function scheduleRetry() {
-  if (role !== 'client' || net.retry || net.host) return;
+  if (role !== 'client' || net.retry || net.host || net.trying) return;
   net.tries++;
   if (!net.everConnected && net.tries > 3) { fail(`Couldn't find room ${net.code}. Check the code, and make sure the host still has the page open.`); return; }
   if (!room) $('#connSub').textContent = `Still looking for the host (attempt ${net.tries + 1})…`;
@@ -2013,8 +2126,8 @@ window.addEventListener('resize', fitBoard);
   document.querySelectorAll('[data-home-opt]').forEach(el => { el.checked = !!homeOpts[el.dataset.homeOpt]; });
   const sess = store.get(SESSION, null, true);
   const canResume = sess && (
-    (sess.role === 'local' && sess.room) || (sess.role === 'host' && sess.room && window.Peer) ||
-    (sess.role === 'client' && sess.code && window.Peer && !(join && join[1].toUpperCase() !== sess.code)));
+    (sess.role === 'local' && sess.room) || (sess.role === 'host' && sess.room) || // (no PeerJS: the relay still works)
+    (sess.role === 'client' && sess.code && !(join && join[1].toUpperCase() !== sess.code)));
   const resume = () => {
     if (sess.role === 'local') { role = 'local'; room = sess.room; enterRoom(); render(); }
     else if (sess.role === 'host') startHost(sess.room);
