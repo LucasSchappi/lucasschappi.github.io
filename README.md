@@ -329,6 +329,16 @@ break in a subdirectory, so build with a relative base:
 Never edit anything under `games/god-sim/` by hand — the next build overwrites
 it.
 
+### Rebuilding Pixel Wilds
+
+`projects/pixel-wilds/` is compiled output too. The source is the separate `pixel`
+project. The whole game runs in the visitor's browser and saves there, so there
+is no server to look after:
+
+    cd ../pixel
+    npm run build:web
+    rsync -a --delete dist-web/ ../SchappiStudios/projects/pixel-wilds/
+
 ## The God Sim beta
 
 `games/god-sim-beta/` is the same thing built from newer source, put somewhere

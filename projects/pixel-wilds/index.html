@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Wilds</title>
+<link rel="stylesheet" href="main-W5RMK2X2.css"><link rel="icon" href="data:,">
+<meta name="description" content="Gather, craft and build a shelter in a quiet pixel-art wilderness, then keep a fire lit when the wolves come out."><link rel="canonical" href="https://schappistudios.com/projects/pixel-wilds/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Schappi Studios"><meta property="og:title" content="Pixel Wilds"><meta property="og:description" content="Gather, craft and build a shelter in a quiet pixel-art wilderness, then keep a fire lit when the wolves come out."><meta property="og:url" content="https://schappistudios.com/projects/pixel-wilds/"><meta property="og:image" content="https://schappistudios.com/assets/img/pixel-wilds.jpg"><meta property="og:image:width" content="1600"><meta property="og:image:height" content="1000"><meta name="twitter:card" content="summary_large_image">
+</head>
+<body class="solo">
+<canvas id="view"></canvas>
+<div id="labels"></div>
+<div id="hud" hidden>
+  <div id="vitals"><div class="bar hp"><i></i><b>Health</b></div><div class="bar food"><i></i><b>Hunger</b></div><div class="bar stam"><i></i><b>Stamina</b></div></div>
+  <div id="sky"><canvas id="dial" width="48" height="26"></canvas><span id="daytext"></span></div>
+  <div id="hint"></div><div id="notes"></div><div id="gains"></div>
+  <div id="chat" class="multi"><div id="log" aria-live="polite"></div><input id="say" maxlength="180" placeholder="Speak to those nearby" aria-label="Local chat"></div>
+  <div id="palette" hidden></div><div id="hotbar"></div><div id="mic" class="multi" role="status"></div>
+</div>
+<div id="pack" class="panel" hidden></div>
+<div id="people" class="panel" hidden></div>
+<div id="menu" class="panel" hidden></div>
+<div id="fallen" hidden><h2>You have fallen</h2><p>Your belongings wait in a satchel where you died.</p><button id="rise">Wake again</button></div>
+<div id="title"><canvas id="vista" width="320" height="180"></canvas><form id="join">
+  <h1>Pixel Wilds</h1><p class="multi">No map. No messages. Only what you can see and who you can find.</p><p class="alone">No map. Only what you can find and what you can build.</p>
+  <label>Name<input id="name" maxlength="18" autocomplete="off" required></label>
+  <fieldset><legend>Tunic</legend><div id="hues"></div></fieldset>
+  <label id="passrow" class="multi">Password <small>(if the host set one)</small><input id="pass" type="password" autocomplete="off"></label>
+  <p class="touch">This game needs a keyboard and mouse.</p><button>Enter the world</button><output id="joinmsg"></output>
+</form></div>
+<div id="tip" hidden></div>
+<script type="module" src="main-5OGP6TQD.js"></script>
+</body>
+</html>
