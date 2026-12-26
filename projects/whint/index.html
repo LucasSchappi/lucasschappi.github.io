@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Whint</title>
+<link rel="stylesheet" href="main-KZKA2VSN.css"><link rel="icon" href="data:,">
+<meta name="description" content="Gather, craft and build a shelter in a quiet pixel-art wilderness, then keep a fire lit when the wolves come out."><link rel="canonical" href="https://schappistudios.com/projects/whint/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Schappi Studios"><meta property="og:title" content="Whint"><meta property="og:description" content="Gather, craft and build a shelter in a quiet pixel-art wilderness, then keep a fire lit when the wolves come out."><meta property="og:url" content="https://schappistudios.com/projects/whint/"><meta property="og:image" content="https://schappistudios.com/assets/img/whint.jpg"><meta property="og:image:width" content="1600"><meta property="og:image:height" content="1000"><meta name="twitter:card" content="summary_large_image">
+</head>
+<body class="solo web">
+<canvas id="view"></canvas>
+<div id="labels"></div>
+<div id="hud" hidden>
+  <div id="vitals"><div class="bar hp"><i></i><b>Health</b></div><div class="bar food"><i></i><b>Hunger</b></div><div class="bar stam"><i></i><b>Stamina</b></div></div>
+  <div id="sky"><canvas id="dial" width="48" height="26"></canvas><span id="daytext"></span><canvas id="minimap" width="150" height="150" aria-hidden="true"></canvas></div>
+  <div id="hint"></div><div id="notes"></div><div id="gains"></div>
+  <div id="chat" class="multi"><div id="log" aria-live="polite"></div><input id="say" maxlength="180" placeholder="Speak to those nearby" aria-label="Local chat"></div>
+  <div id="palette" hidden></div><div id="hotbar"></div><div id="mic" class="multi" role="status"></div>
+</div>
+<div id="pack" class="panel" hidden></div>
+<div id="people" class="panel" hidden></div>
+<div id="menu" class="panel" hidden></div>
+<div id="map" class="panel" hidden><h2>Map</h2><canvas id="chart" width="900" height="640" role="img" aria-label="Map of everywhere you have been"></canvas><p>Drag to look around, wheel to zoom. The map fills in as you explore.</p></div>
+<div id="fallen" hidden><h2>You have fallen</h2><p>Your belongings wait in a satchel where you died.</p><button id="rise">Wake again</button></div>
+<div id="title"><canvas id="vista" width="320" height="180"></canvas><form id="join">
+  <h1>Whint</h1><p class="multi">No messages from afar. Only what you can see and who you can find.</p><p class="alone">Only what you can find and what you can build.</p>
+  <label>Name<input id="name" maxlength="18" autocomplete="off" required></label>
+  <fieldset><legend>Tunic</legend><div id="hues"></div></fieldset>
+  <label id="passrow" class="multi">Password <small>(if the host set one)</small><input id="pass" type="password" autocomplete="off"></label>
+  <p class="touch">This game needs a keyboard and mouse.</p><button>Play alone</button>
+  <div id="friends" class="peer"><button type="button" id="hostworld">Open my world to friends</button>
+    <div class="row"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Friend's code" aria-label="Friend's code"><button type="button" id="visit">Join</button></div>
+    <small>Joining connects your computers directly, so only play with people you trust.</small></div><output id="joinmsg"></output>
+</form></div>
+<div id="tip" hidden></div>
+<script type="module" src="main-ECJS2AIX.js"></script>
+</body>
+</html>

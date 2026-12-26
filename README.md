@@ -329,15 +329,18 @@ break in a subdirectory, so build with a relative base:
 Never edit anything under `games/god-sim/` by hand — the next build overwrites
 it.
 
-### Rebuilding Pixel Wilds
+### Rebuilding Whint
 
-`projects/pixel-wilds/` is compiled output too. The source is the separate `pixel`
+`projects/pixel-wilds/` is the first version, kept as it was: do not rebuild it.
+
+`projects/whint/` is compiled output too. The source is the separate `pixel`
 project. The whole game runs in the visitor's browser and saves there, so there
-is no server to look after:
+is no server to look after. Playing with friends is peer to peer, falling back to
+Idiocy's relay, like 3-player chess:
 
     cd ../pixel
     npm run build:web
-    rsync -a --delete dist-web/ ../SchappiStudios/projects/pixel-wilds/
+    rsync -a --delete dist-web/ ../SchappiStudios/projects/whint/
 
 ## The God Sim beta
 
