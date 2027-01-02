@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Whint</title>
-<link rel="stylesheet" href="main-KDSL55DE.css"><link rel="icon" href="data:,">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Whint</title>
+<link rel="stylesheet" href="main-YC4Y2WY2.css"><link rel="icon" href="data:,">
 <meta name="description" content="Gather, craft and build a shelter in a quiet pixel-art wilderness, then keep a fire lit when the wolves come out."><link rel="canonical" href="https://schappistudios.com/projects/whint/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Schappi Studios"><meta property="og:title" content="Whint"><meta property="og:description" content="Gather, craft and build a shelter in a quiet pixel-art wilderness, then keep a fire lit when the wolves come out."><meta property="og:url" content="https://schappistudios.com/projects/whint/"><meta property="og:image" content="https://schappistudios.com/assets/img/whint.jpg"><meta property="og:image:width" content="1600"><meta property="og:image:height" content="1000"><meta name="twitter:card" content="summary_large_image">
 </head>
@@ -14,7 +14,7 @@
   <div id="sky"><canvas id="dial" width="48" height="26"></canvas><span id="daytext"></span><canvas id="minimap" width="150" height="150" aria-hidden="true"></canvas></div>
   <div id="trial" hidden role="status"></div>
   <div id="boss" hidden><span></span><div class="bar"><i></i></div></div>
-  <div id="free" hidden><b>Free camera</b> <kbd>WASD</kbd> fly <kbd>Shift</kbd> faster <kbd>Space</kbd> <kbd>C</kbd> up, down <kbd>drag</kbd> look round <kbd>wheel</kbd> zoom <kbd>U</kbd> back</div>
+  <div id="free" hidden><b>Free camera</b> <span class="taps">Stick flies, drag looks round, pinch zooms. The eye brings you back.</span><span class="keys"><kbd>WASD</kbd> fly <kbd>Shift</kbd> faster <kbd>Space</kbd> <kbd>C</kbd> up, down <kbd>drag</kbd> look round <kbd>wheel</kbd> zoom <kbd>U</kbd> back</span></div>
   <div id="hint"></div><div id="notes"></div><div id="gains"></div>
   <div id="chat" class="multi"><div id="log" aria-live="polite"></div><input id="say" maxlength="180" placeholder="Speak to those nearby" aria-label="Local chat"></div>
   <div id="palette" hidden></div><div id="hotbar"></div><div id="mic" class="multi" role="status"></div>
@@ -23,7 +23,7 @@
 <div id="people" class="panel" hidden></div>
 <div id="menu" class="panel" hidden></div>
 <div id="book" class="panel" hidden></div>
-<div id="map" class="panel" hidden><h2>Map</h2><canvas id="chart" width="900" height="640" role="img" aria-label="Map of everywhere you have been"></canvas><p>Drag to look around, wheel to zoom. The map fills in as you explore.</p></div>
+<div id="map" class="panel" hidden><h2>Map</h2><canvas id="chart" width="900" height="640" role="img" aria-label="Map of everywhere you have been"></canvas><p>Drag to look around, wheel or pinch to zoom. The map fills in as you explore.</p></div>
 <div id="dark"></div>
 <div id="fallen" hidden><h2>You have fallen</h2><p>Your belongings wait in a satchel where you died.</p><button id="rise">Wake again</button></div>
 <div id="title"><div id="backdrop"><button type="button" id="hush"></button></div><form id="join">
@@ -33,12 +33,12 @@
   <fieldset><legend>Hair</legend><div id="hairs" class="hues"></div><div id="styles" class="hues"></div></fieldset>
   <fieldset><legend>Skin</legend><div id="skins" class="hues"></div></fieldset>
   <label id="passrow" class="multi">Password <small>(if the host set one)</small><input id="pass" type="password" autocomplete="off"></label>
-  <p class="touch">This game needs a keyboard and mouse.</p><button>Play alone</button>
+  <button>Play alone</button>
   <div id="friends" class="peer"><button type="button" id="hostworld">Open my world to friends</button>
     <div class="row"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Friend's code" aria-label="Friend's code"><button type="button" id="visit">Join</button></div>
     <small>Joining connects your computers directly, so only play with people you trust.</small></div><output id="joinmsg"></output>
-</form><div id="move" hidden></div><small id="version">Version 0.1.55</small></div>
+</form><div id="move" hidden></div><small id="version">Version 0.1.56</small></div>
 <div id="tip" hidden></div>
-<script type="module" src="main-3JU3F5GB.js"></script>
+<script type="module" src="main-OSO3ZQOO.js"></script>
 </body>
 </html>
